@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Game Night Desk</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; worker-src blob:; connect-src 'none'; object-src 'none'">
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="neon.css"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="more.css"><link rel="stylesheet" href="light.css"><link rel="stylesheet" href="desk.css"></head>
+<body class="starting loading book">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-toc" viewBox="0 0 24 24"><path d="M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M14.5 3.5l6 6L11 19H5v-6zM11.500 6.500l6 6M3 22h18"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path class="f" d="M7.500 4.500v15l12-7.500z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path class="f" d="M6.500 5h4v14h-4zM13.500 5h4v14h-4z"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path class="f" d="M19 5.500v13L8.500 12z"/><path d="M5.500 5.500v13"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path class="f" d="M5 5.500v13L15.500 12z"/><path d="M18.500 5.500v13"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 010 7M19 6a8.500 8.500 0 010 12"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9.500l5 5M22 9.500l-5 5"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h8.500M17.500 7H20M4 17h2.500M11.500 17H20"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></symbol>
+<symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.500-4.500"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-dice" viewBox="0 0 24 24"><path d="M12 2.500l9 7v5l-9 7-9-7v-5zM12 2.500L7.500 13l4.500 3 4.500-3zM3 14.500L7.500 13M21 14.500L16.500 13M12 16v5.500"/></symbol>
+<symbol id="i-rib" viewBox="0 0 24 24"><path d="M7 3.500h10v17l-5-4.500-5 4.500z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.800 14.300A8.300 8.300 0 119.700 4.200a6.700 6.700 0 0010.100 10.100z"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.300 9.600a2.750 2.750 0 115 1.600c-.8 1-2.300 1.300-2.300 2.900M12 17.100v.05"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-bin" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5.500 15H4V4h11v1.500"/></symbol>
+<symbol id="i-one" viewBox="0 0 24 24"><path d="M7 4h10v16H7z"/></symbol>
+<symbol id="i-two" viewBox="0 0 24 24"><path d="M3 5h9v14H3zM12 5h9v14h-9z"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1"/></symbol>
+<symbol id="i-todo" viewBox="0 0 24 24"><path d="M4 4.500h6v6H4zM4 14h6v6H4zM14 7.500h6M14 17h6M5.500 7.500l1.300 1.300L9 6"/></symbol>
+<symbol id="i-tilt" viewBox="0 0 24 24"><path d="M3.500 12.500h17v8h-17zM17.500 16.500h.01M4 9a8.500 8.500 0 0112-4.500M16.500 1.500v3.200h-3.200"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7h.01M5 12h.01M5 17h.01M9 7h10M9 12h10M9 17h10"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2.500h10V19H3z"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3.500 4.500V18c3.500 0 6.500.500 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"/></symbol>
+<symbol id="i-id" viewBox="0 0 24 24"><path d="M3.500 5h17v14h-17zM14 10h3.500M14 14h3.500M5.800 15.800c.500-1.900 1.500-2.600 2.900-2.600s2.400.700 2.900 2.600"/><circle cx="8.700" cy="10" r="1.900"/></symbol>
+<symbol id="i-sum" viewBox="0 0 24 24"><path d="M5.500 3.500h13v17h-13zM8.500 7h7M8.700 11.500h.1M12 11.500h.1M15.300 11.500h.1M8.700 14.500h.1M12 14.500h.1M15.300 14.500h.1M8.700 17.500h.1M12 17.500h.1M15.300 17.500h.1"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8.500V4h10v4.500M7 17H4V8.500h16V17h-3M7 14h10v6H7z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10.500a5 5 0 010 10H12"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5.500l11-2V16"/><circle cx="6.300" cy="18" r="2.700"/><circle cx="17.300" cy="16" r="2.700"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20S4 15.300 4 9.400A4.300 4.300 0 0112 7.200a4.300 4.300 0 018 2.200C20 15.300 12 20 12 20z"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.500 6.500l11 11"/></symbol>
+<symbol id="i-mix" viewBox="0 0 24 24"><path d="M3 7h3.500c5 0 6 10 11 10H21M3 17h3.500c1.800 0 3-1.300 4-3M13.500 10c1-1.700 2.200-3 4-3H21M18.500 4L21 7l-2.500 3M18.500 14l2.500 3-2.500 3"/></symbol>
+<symbol id="i-low" viewBox="0 0 24 24"><path d="M6 17.500h12"/></symbol>
+<symbol id="i-pop" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4.500h16v15H4zM4 9.500h16M10 9.500v10M4 14.500h16"/></symbol>
+<symbol id="i-gun" viewBox="0 0 24 24"><path d="M3 7h17.500v4.500H12l-1 2.500H8.800L7 19.500H3.300L5 11.500H3zM17.500 7V5"/></symbol>
+<symbol id="i-bone" viewBox="0 0 24 24"><path d="M8.300 13.700l5.400-5.400c-.600-2.500.300-4.300 2-4.300 1.400 0 2.200 1 2.300 2.100 1.100.100 2 .900 2 2.300 0 1.700-1.800 2.600-4.300 2l-5.400 5.400c.600 2.500-.300 4.200-2 4.200-1.400 0-2.200-.900-2.300-2-1.100-.100-2-.900-2-2.300 0-1.700 1.800-2.600 4.300-2z"/></symbol>
+<symbol id="i-burst" viewBox="0 0 24 24"><path d="M12 2.500l2 5.500 5.500-2.500L17 11l5 2-5 1.500 2 5.500-5-3-2 4.500-2-4.500-5 3 2-5.500-5-1.500 5-2-2.500-5.500L10 8z"/></symbol>
+<symbol id="i-chip" viewBox="0 0 24 24"><path d="M7 7h10v10H7zM10 3.500V7M14 3.500V7M10 17v3.500M14 17v3.500M3.500 10H7M3.500 14H7M17 10h3.500M17 14h3.500M10.500 10.500h3v3h-3z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.500 6 .800-4.400 4.200 1.100 6-5.300-2.900L6.700 20l1.100-6-4.400-4.200 6-.800z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.500"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 2.500v6c0 4.500-3.200 8-8 9.500-4.800-1.500-8-5-8-9.500v-6z"/></symbol>
+<symbol id="i-heal" viewBox="0 0 24 24"><path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/></symbol>
+<symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 3c1 3.500 5.500 5.500 5.500 10.800a5.500 5.500 0 01-11 0C6.500 11 8 9.500 8.500 8c1 .800 1.800 1.800 2 3 1.300-2.500 2-5 1.500-8z"/></symbol>
+<symbol id="i-skull" viewBox="0 0 24 24"><path d="M12 3a8 8 0 00-8 8c0 2.800 1.300 4.500 3 5.700v3.800h10v-3.800c1.700-1.200 3-2.900 3-5.700a8 8 0 00-8-8zM10.500 20.500V18M13.500 20.500V18"/><circle cx="9" cy="11.500" r="1.700"/><circle cx="15" cy="11.500" r="1.700"/></symbol>
+<symbol id="i-net" viewBox="0 0 24 24"><path d="M12 6.500v5M12 11.500L7.300 17M12 11.500l4.700 5.500"/><circle cx="12" cy="4.500" r="2"/><circle cx="6" cy="18.500" r="2"/><circle cx="18" cy="18.500" r="2"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l1 12.500H4zM8.500 8V6.500a3.500 3.500 0 017 0V8"/></symbol>
+<symbol id="i-pill" viewBox="0 0 24 24"><path d="M5.500 13.500l8-8a3.900 3.900 0 015.500 5.500l-8 8a3.900 3.900 0 01-5.500-5.500zM9.500 9.500l5.500 5.500"/></symbol>
+<symbol id="i-car" viewBox="0 0 24 24"><path d="M4 17v-4.500L6 7h12l2 5.500V17zM4 12.500h16M6.500 17v2M17.500 17v2M7.500 14.800h.01M16.500 14.800h.01"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M14.700 9.700C14.200 8.600 13.200 8 12 8c-1.500 0-2.600.800-2.600 2s1 1.700 2.600 2 2.700.900 2.700 2.100S13.600 16 12 16c-1.300 0-2.300-.600-2.700-1.700M12 6.300v11.400"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 18.500L3 8l5 4 4-7 4 7 5-4-1 10.500z"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14.500L4.500 10 9 5.500M4.500 10H15a5 5 0 010 10h-4"/></symbol>
+<symbol id="i-run" viewBox="0 0 24 24"><path d="M5 5.500l6.500 6.500L5 18.500M12.500 5.500L19 12l-6.500 6.500"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5.500 13.500H11L10 21l7.500-10.500H12z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+<symbol id="i-blade" viewBox="0 0 24 24"><path d="M20 4L9.500 14.500M20 4l-1 5-7.500 7.500M20 4l-5 1-7.500 7.500M6.500 12.500l5 5M9 15l-5 5"/></symbol>
+<symbol id="i-hand" viewBox="0 0 24 24"><path d="M7 13V7a1.500 1.500 0 013 0v4M10 10.500V5a1.500 1.500 0 013 0v5.500M13 10.500V6a1.500 1.500 0 013 0v5M16 11V8.500a1.500 1.500 0 013 0v6a6 6 0 01-6 6h-1.500c-2.500 0-4-1.200-5-3l-2-3.700c-.500-1 .600-2.200 1.700-1.500z"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.700"/></symbol>
+</defs></svg>
+
+<div id="app">
+  <aside id="side" aria-label="Contents and lists">
+    <div id="find"><svg><use href="#i-find"/></svg><textarea id="q" rows="1" maxlength="300" placeholder="Ask anything, or type a page" autocomplete="off" spellcheck="false" aria-label="Search the book in your own words, or type a page number"></textarea><button id="qx" type="button" aria-label="Empty the search" hidden><svg><use href="#i-x"/></svg></button></div>
+    <div id="tries" hidden></div>
+    <div id="which" role="tablist" aria-label="Part of the book"><button role="tab" data-f="Gameplay">Gameplay</button><button role="tab" data-f="Lore">Lore</button><button role="tab" id="wRibs">Bookmarks<small id="wRibsN"></small></button></div>
+    <div id="toc"></div>
+    <div id="ribs"></div>
+    <div id="hits" hidden></div>
+    <div id="chars"><header><h2>Characters <small id="howMany"></small></h2><button id="newOne" class="btn" type="button"><svg><use href="#i-plus"/></svg>New</button></header><div id="people"></div></div>
+    <section id="coach" aria-label="Character guide"></section>
+    <div id="tunes"><header><h2>Music</h2><button id="tFolder" class="ib" type="button" data-tip="Choose another music folder"><svg><use href="#i-folder"/></svg></button></header><div id="lists"></div></div>
+    <section id="crew" aria-label="People in the game"></section>
+    <nav id="refs" aria-label="Parts of the reference"></nav>
+    <nav id="shelf" aria-label="Expansion books"></nav>
+  </aside>
+
+  <main id="mid">
+    <div id="tools">
+      <div class="grp"><button id="bSide" class="ib" data-tip="Contents and search" data-key="C"><svg><use href="#i-toc"/></svg></button>
+        <div id="place" role="group" aria-label="Places"><button id="bBook" aria-label="Book" data-tip="The book" data-key="K"><svg><use href="#i-book"/></svg><span>Book</span></button><button id="bChar" aria-label="Characters" data-tip="Character sheets" data-key="K"><svg><use href="#i-id"/></svg><span>Characters</span></button><button id="bGame" aria-label="Game" data-tip="Game: dice, skills and combat" data-key="G"><svg><use href="#i-dice"/></svg><span>Game</span></button><button id="bRef" aria-label="Reference" data-tip="Quick reference: all tables, simplified" data-key="R"><svg><use href="#i-grid"/></svg><span>Reference</span></button><button id="bDlc" aria-label="DLC" data-tip="Expansion books and DLC, each with its own tab" data-key="L"><svg><use href="#i-copy"/></svg><span>DLC</span></button><button id="bMusic" aria-label="Music" data-tip="Your music" data-key="J"><svg><use href="#i-music"/></svg><span>Music</span></button></div><button id="bBack" class="tb onbook" data-key="Alt ←" hidden><svg><use href="#i-back"/></svg><span></span></button></div>
+      <div class="grp mid onsheet" id="pages3" role="group" aria-label="Page of the sheet"><button class="tb" aria-label="Stats and skills"><span>Stats and skills</span><i>1</i></button><button class="tb" aria-label="Life and gear"><span>Life and gear</span><i>2</i></button><button class="tb" aria-label="Cyberware"><span>Cyberware</span><i>3</i></button></div>
+      <div class="grp mid onbook"><button id="bPrev" class="ib" data-tip="Page back" data-key="Page Up"><svg><use href="#i-left"/></svg></button>
+        <label id="pageBox"><span>Page</span><input id="pageNo" type="text" inputmode="numeric" autocomplete="off" aria-label="Go to page"><span id="pageOf"></span></label>
+        <button id="bNext" class="ib" data-tip="Next page" data-key="Page Down"><svg><use href="#i-right"/></svg></button></div>
+      <div class="grp mid ongame" id="gtabs" role="group" aria-label="Part of the game"><button class="tb" data-t="rolls" aria-label="Rolls"><svg><use href="#i-dice"/></svg><span>Rolls</span></button><button class="tb" data-t="skills" aria-label="Skills"><svg><use href="#i-star"/></svg><span>Skills</span></button><button class="tb" data-t="combat" aria-label="Combat"><svg><use href="#i-target"/></svg><span>Combat</span></button></div>
+      <label class="grp mid onref" id="rfind"><svg><use href="#i-find"/></svg><input id="rq" type="text" placeholder="Find a weapon, a part, a price…" autocomplete="off" spellcheck="false" aria-label="Search the tables"></label>
+      <label class="grp mid onmore" id="xfind"><svg><use href="#i-find"/></svg><input id="xq" type="text" placeholder="Search all DLC" autocomplete="off" spellcheck="false" aria-label="Search all DLC"></label>
+      <label class="grp mid onmusic" id="mfind"><svg><use href="#i-find"/></svg><input id="mq" type="text" placeholder="Find a song" autocomplete="off" spellcheck="false" aria-label="Find a song"></label>
+      <div class="grp"><button id="bView" class="ib onbook" data-tip="One page or two pages" data-key="V"><svg><use href="#i-two"/></svg></button>
+        <button id="bOut" class="ib onpaper" data-tip="Smaller" data-key="−"><svg><use href="#i-minus"/></svg></button><button id="bZoom" class="tb onpaper" data-tip="Back to normal size" data-key="0">100%</button><button id="bIn" class="ib onpaper" data-tip="Bigger" data-key="+"><svg><use href="#i-plus"/></svg></button>
+        <span class="bar onpaper"></span>
+        <button id="bRib" class="ib onbook" data-tip="Bookmark for this page" data-key="B"><svg><use href="#i-rib"/></svg></button>
+        <div id="pen" class="onbook" role="group" aria-label="Highlighter"><button id="bPen" class="ib" data-tip="Highlighter: just pull over the text" data-key="H"><svg><use href="#i-pen"/></svg></button><span id="inks"></span></div>
+        <button id="bAuto" class="tb onsheet" aria-label="Auto numbers" data-tip="Work out the numbers that follow from others: Hit Points, Humanity, Death Save and every BASE"><svg><use href="#i-sum"/></svg><span>Auto numbers</span></button><button id="bPdf" class="ib onsheet" data-tip="Save this character as a PDF, to print or to share"><svg><use href="#i-print"/></svg></button>
+        <button id="bNotes" class="tb" data-tip="Notepad" data-key="N"><svg><use href="#i-note"/></svg><span>Notes</span></button>
+        <span class="bar"></span>
+        <button id="bNight" class="ib onpaper" data-tip="Dark mode" data-key="D"><svg><use href="#i-moon"/></svg></button><button id="bHelp" class="ib" data-tip="Guide: the basics, step by step" data-key="F1"><svg><use href="#i-help"/></svg></button><button id="bSet" class="ib" data-tip="Settings"><svg><use href="#i-set"/></svg></button><button id="bFull" class="ib" data-tip="Full screen" data-key="F11"><svg><use href="#i-full"/></svg></button></div>
+    </div>
+    <div id="view">
+      <div id="stage" tabindex="-1"><div id="book"></div></div>
+      <button class="turnbtn l" id="zPrev" aria-label="Page back"><svg><use href="#i-left"/></svg></button><button class="turnbtn r" id="zNext" aria-label="Next page"><svg><use href="#i-right"/></svg></button>
+      <div id="sheetView" tabindex="-1"></div><div id="why" aria-live="polite"></div>
+      <div id="musicView" tabindex="-1"></div>
+      <div id="gameView" tabindex="-1"></div><div id="refView" tabindex="-1"></div><div id="moreView" tabindex="-1"></div>
+      <div id="pop" role="dialog" aria-label="Highlight" hidden></div>
+      <div id="away" hidden><button id="aBack"></button><button id="aHere">Read from this page</button></div>
+      <div id="toast" role="status" hidden></div>
+      <div id="song" role="status" hidden><img alt=""><div class="tx"><span>Now playing</span><b></b><small></small></div><button class="ib" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button><i></i></div>
+      <section id="deck" aria-label="Music player" hidden>
+        <button id="dArt" type="button" data-tip="Show it in your music"><img alt=""></button>
+        <div class="tx"><b></b><span></span></div>
+        <div class="own"><button id="dLike" class="ib" type="button"><svg><use href="#i-heart"/></svg></button><button id="dBan" class="ib" type="button" aria-label="Don’t play this song" data-tip="Don’t play this song"><svg><use href="#i-ban"/></svg></button></div>
+        <div class="ctl"><button id="dMix" class="ib" type="button" aria-label="Shuffle" data-tip="Shuffle"><svg><use href="#i-mix"/></svg></button><button id="dPrev" class="ib" type="button" data-tip="Song back"><svg><use href="#i-prev"/></svg></button><button id="dPlay" type="button" aria-label="Play the music" data-tip="Music on or off" data-key="P"><svg><use href="#i-play"/></svg></button><button id="dNext" class="ib" type="button" data-tip="Next song"><svg><use href="#i-next"/></svg></button></div>
+        <div class="line"><span>0:00</span><input id="dSeek" type="range" min="0" max="1000" value="0" aria-label="Position in the song"><span>0:00</span></div>
+        <label class="vol"><svg><use href="#i-vol"/></svg><input id="dVol" type="range" min="0" max="100" aria-label="Volume of the music"><output></output></label>
+        <button id="dMin" class="ib" type="button" data-tip="Make the player small"><svg><use href="#i-low"/></svg></button>
+      </section>
+    </div>
+    <canvas id="leaf"></canvas>
+  </main>
+
+  <aside id="notes" aria-label="Notes"><div id="grip" aria-hidden="true"></div>
+    <div id="tabs" role="tablist" aria-label="Note tabs"></div>
+    <div id="pane"></div>
+  </aside>
+
+  <footer id="bar">
+    <div id="what"><b id="wSec">Pick a part, or press Play</b><span id="wPart"></span>
+      <div id="mini" hidden><button id="mOpen" type="button" data-tip="Open the music player"><img alt=""><span></span></button><button id="mPlay" class="ib" type="button" aria-label="Play the music" data-tip="Music on or off" data-key="P"><svg><use href="#i-play"/></svg></button><button id="mNext" class="ib" type="button" data-tip="Next song"><svg><use href="#i-next"/></svg></button><button id="mUp" class="ib" type="button" data-tip="Open the music player"><svg><use href="#i-pop"/></svg></button></div></div>
+    <div id="mids">
+      <div id="ctl"><button id="cPrev" class="ib" data-tip="Previous section" data-key="Ctrl ←"><svg><use href="#i-prev"/></svg></button><button id="cBack" class="tb" data-tip="Back 15 seconds" data-key="←">−15 s</button><button id="cPlay" aria-label="Play" data-tip="Play or pause" data-key="Space"><svg><use href="#i-play"/></svg></button><button id="cFwd" class="tb" data-tip="Forward 30 seconds" data-key="→">+30 s</button><button id="cNext" class="ib" data-tip="Next section" data-key="Ctrl →"><svg><use href="#i-next"/></svg></button></div>
+      <div id="line"><span id="t0">0:00</span><div id="seek" role="slider" tabindex="0" aria-label="Position in this part" aria-valuemin="0"><i></i><em></em></div><span id="t1">0:00</span></div>
+    </div>
+    <div id="knobs">
+      <label class="knob"><button id="kSpeed" class="tb lab" data-tip="Back to normal speed">Speed</button><input id="speed" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="Speed"><output id="oSpeed">1×</output></label>
+      <label class="knob"><button id="kVol" class="tb lab" data-tip="Sound on or off" data-key="M"><svg><use href="#i-vol"/></svg><span>Voice</span></button><input id="vol" type="range" min="0" max="100" step="1" value="80" aria-label="Volume of the voice"><output id="oVol">80%</output></label>
+      <label class="knob sleep"><svg><use href="#i-moon"/></svg><select id="sleep" aria-label="Sleep timer"><option value="0">No sleep timer</option><option value="15">Stop in 15 min</option><option value="30">Stop in 30 min</option><option value="60">Stop in 1 hour</option><option value="end">Stop after this section</option></select></label>
+      <label class="knob mus" hidden><button id="kMus" class="tb lab" data-tip="Music on or off" data-key="P"><svg><use href="#i-music"/></svg><span>Music</span></button><input id="mvol" type="range" min="0" max="100" step="1" value="35" aria-label="Volume of the music"><output id="oMus">35%</output></label>
+    </div>
+  </footer>
+</div>
+
+<div id="guide" hidden><div class="shade"></div><section role="dialog" aria-labelledby="guideT" aria-describedby="guideX" tabindex="-1"></section></div>
+<div id="tip" hidden></div>
+<dialog id="settings"></dialog><dialog id="maker" aria-label="New character"></dialog><dialog id="gask" class="gask" aria-label="Game"></dialog>
+
+<div id="setup" hidden><div class="card"><ol id="suSteps"></ol>
+  <section id="suCheck" hidden><div id="ckTop"><div><h1 id="ckT" role="status"></h1><p id="ckX"></p></div><canvas id="ckTest" aria-hidden="true"></canvas></div><div id="ckRows"></div><div id="ckLevels" role="radiogroup" aria-label="Settings that fit"></div><div id="ckFoot"></div></section>
+  <section id="suBook" hidden><h1>Your rulebook</h1><p id="suText"></p><div id="suFound"></div><p class="row"><button id="suSkip" class="btn" type="button">Later</button><button id="suPick" class="big" type="button">Choose the PDF</button></p><p id="suMsg" role="status"></p></section>
+  <section id="suMore" hidden><h1>Expansion books</h1><p id="smText" role="status"></p><div id="smList"></div><p class="row" id="smFoot"></p></section></div></div>
+
+<div id="print" aria-hidden="true"></div>
+<audio id="a" preload="auto"></audio><audio id="m" preload="auto"></audio><audio id="x" preload="auto"></audio>
+<script src="base.js"></script><script src="book.js"></script><script src="notes.js"></script><script src="music.js"></script><script src="sheet.js"></script><script src="maker.js"></script><script src="coach.js"></script><script src="dice.js"></script><script src="game.js"></script><script src="fight.js"></script><script src="ref.js"></script><script src="more.js"></script><script src="guide.js"></script><script src="check.js"></script><script src="carry.js"></script><script src="app.js"></script>
+</body></html>
