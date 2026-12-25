@@ -126,7 +126,7 @@ function Pages(M) {
     const K = []; M.HEAP32[I] = 0; for (let i = 0; i < 2000 && M._FPDFLink_Enumerate(p.h, q, q + 4); i++) { const k = M.HEAPU32[I + 1]; let to = M._FPDFLink_GetDest(D.d, k), inside = !!to; if (!to) { const a = M._FPDFLink_GetAction(k); if (a && M._FPDFAction_GetType(a) === 1) { inside = true; to = M._FPDFAction_GetDest(D.d, a) } } const at = to ? M._FPDFDest_GetDestPageIndex(D.d, to) : -1;         /* -1: it leads to a place in here that can't be found. Text.tidy() looks at the number that is printed there */ if (!inside || !M._FPDFLink_GetAnnotRect(k, q + 8)) continue; const F = M.HEAPF32, b = place2([F[I + 2], F[I + 5], F[I + 4], F[I + 3]]); if (b[2] > b[0] && b[3] > b[1]) K.push([...b, at]) } return K;
     function place2(b) { const save = M.HEAP32[I], r = place(p, b).map(v => Math.round(v * 1000)); M.HEAP32[I] = save; return r }
   }
-  return { open, close, draw, words };
+  return { open, close, draw, words, has: id => docs.has(id) };
 }
 
 /* in the app: a worker, made of pdfium.js (as the function engine), text.js and this file (pdf.js puts them together). It gets the machine code of PDFium first, then one wish after the other */
@@ -142,7 +142,7 @@ if (typeof importScripts === "function") {
   };
   const answer = m => {
     try {
-      const [f, ...a] = m.ask; if (f !== "draw") return postMessage({ k: m.k, r: P[f](...a) }); const d = P.draw(...a); if (!d) return postMessage({ k: m.k, r: null });
+      const [f, ...a] = m.ask; if (/^(draw|read)$/.test(f) && !P.has(a[0])) throw new Error("closed"); if (f !== "draw") return postMessage({ k: m.k, r: P[f](...a) }); const d = P.draw(...a); if (!d) return postMessage({ k: m.k, r: null });
       createImageBitmap(new ImageData(new Uint8ClampedArray(d.data.buffer), d.W, d.H)).then(b => postMessage({ k: m.k, r: b }, [b]), () => postMessage({ k: m.k, r: null }));
     } catch (x) { postMessage({ k: m.k, error: String(x && x.message || x) }) }
   };
