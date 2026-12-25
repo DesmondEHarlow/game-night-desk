@@ -3,7 +3,7 @@
 "use strict";
 const Check = (() => {
   const BOX = $("suCheck"), BOOKS = $("suBook"), EXTRA = $("suMore"), nap = ms => new Promise(r => setTimeout(r, ms)), GB = 1024 ** 3;
-  const NAMES = ["Light", "Normal", "Full"], WHAT = [[`For weak ${HERE}s`, "Nothing moves and nothing glows. The app needs little memory."], [`For most ${HERE}s`, "Sharp drawings, and only a few effects."], [`For strong ${HERE}s`, "Everything on: glow and motion."]];
+  const NAMES = ["Light", "Normal", "Full"], WHAT = [[`For weak ${HERE}s`, "Nothing moves and nothing glows. The app needs little memory."], [`For most ${HERE}s`, "Pages turn like paper. Fewer effects."], [`For strong ${HERE}s`, "Everything on: pages that turn like paper, glow and motion."]];
   const SAY = [["Not the fastest, and that’s fine", `Light fits this ${HERE} best. Everything works the same, only without the show.`], [`A good ${HERE}`, `Normal fits this ${HERE} best. It can do nearly everything.`], [`A strong ${HERE}`, `Full fits this ${HERE} best. Everything can be on.`]];
 
   /* ---- what is measured ---- */
@@ -14,7 +14,7 @@ const Check = (() => {
     return n / (performance.now() - t);
   }
   async function speed() { work(60); let best = 0; for (let i = 0; i < 6; i++) { best = Math.max(best, work(35)); await nap(0) } return best / FAST * 100 }
-  async function opening(book) {         /* how long a page of the book takes, in ms. Without a book: the picture of the intro, worked out for a page */
+  async function opening(book) {         /* how long a picture takes, in ms, worked out for a page */
     const T = [], time = async (u, k = 1) => { const i = new Image(), t = performance.now(); i.src = u + "?" + Date.now() + Math.random(); try { await i.decode() } catch (_) { return false } T.push((performance.now() - t) * k); await nap(0); return true };
     if (book) for (const x of ["avif", "webp"]) if (await time(`${book.url}pages/230.${x}`)) { for (const n of [129, 22]) await time(`${book.url}pages/${n}.${x}`); break } if (!T.length) for (const _ of "123") await time("icon.png", 2.1); return T.length ? Math.min(...T) : null;
   }
@@ -51,18 +51,18 @@ const Check = (() => {
   function show(part) { $("setup").hidden = false; BOX.hidden = part !== BOX; BOOKS.hidden = part !== BOOKS; EXTRA.hidden = part !== EXTRA; document.body.classList.remove("starting"); $("app").style.visibility = "hidden" }
   const hide = () => { $("setup").hidden = true; $("app").style.visibility = "" };
 
-  function set(n) {         /* the level, and what goes with it. Own wishes for turning pages and the intro stay, except when Light comes or goes */
-    const was = S.lv; level(n); shell.level?.(n); keep(true);
+  function set(n) {         /* the level, and what goes with it. Own wishes for turning pages stay, except when Light comes or goes */
+    const was = S.lv; if (n === 0 && (was !== 0 || !S.ck)) { S.turn = "none" } else if (n > 0 && was === 0) { S.turn = "page" } level(n); shell.level?.(n); keep(true);
   }
   let running = 0;
   async function look(book, again) {         /* the check, and then the choice. Ends when a button is pressed */
     const my = ++running, f = shell.facts ? await shell.facts().catch(() => ({})) : {}, list = $("ckRows"), cv = $("ckTest"), L = $("ckLevels"), foot = $("ckFoot"), was = S.lv; steps(0); $("suSteps").hidden = !!book; show(BOX); document.body.classList.add("checking"); list.replaceChildren(); foot.replaceChildren(); L.className = "wait"; L.inert = true; L.replaceChildren(...NAMES.map((t, i) => { const b = el("button", "ckl"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", "false"); b.append(el("b", "", t), el("small", "", WHAT[i][0]), el("p", "", WHAT[i][1]), el("span", "fits", "Fits this " + HERE)); return b })); cv.style.visibility = ""; $("ckT").textContent = "Checking this " + HERE; $("ckX").textContent = "This takes a few seconds. After that the app knows which settings fit.";
     level(1);         /* measured with the usual look, not with the one that was on */
-    const R = {}, mem = f.memory ? f.memory / GB : navigator.deviceMemory || null, threads = f.threads || navigator.hardwareConcurrency || 2; for (const [k, p, t] of [["cpu", "chip", "Processor"], ["mem", "grid", "Memory"], ["gpu", "target", "Graphics"], ["draw", "book", "Drawing"], ["page", "clock", "Opening a picture"], ["room", "folder", "Free space"]]) if (k !== "room" || f.free) R[k] = row(list, p, t); await nap(still.matches ? 0 : 350);
+    const R = {}, mem = f.memory ? f.memory / GB : navigator.deviceMemory || null, threads = f.threads || navigator.hardwareConcurrency || 2; for (const [k, p, t] of [["cpu", "chip", "Processor"], ["mem", "grid", "Memory"], ["gpu", "target", "Graphics"], ["draw", "book", "Turning a page"], ["page", "clock", "Opening a picture"], ["room", "folder", "Free space"]]) if (k !== "room" || f.free) R[k] = row(list, p, t); await nap(still.matches ? 0 : 350);
     const sp = await speed(); if (my !== running) return; const v = { speed: sp, threads, memory: mem }; const name = chip(f.cpu); R.cpu((name ? name + ", " : "") + threads + (threads === 1 ? " thread" : " threads"), judge({ ...v, gpu: true }).s.cpu, "cpu"); await nap(90);
     R.mem(mem ? (f.memory ? mem < 10 ? mem.toFixed(1) : Math.round(mem) : (mem >= 8 ? "8 or more" : "about " + mem)) + " GB" : "not known", mem ? judge({ ...v, gpu: true }).s.mem : null, "mem"); await nap(90);
     const g = graphics(); v.gpu = !!g; R.gpu(g ? g === "yes" ? "Graphics chip" : g : "The processor does the drawing", g ? 2 : 1, "gpu"); v.fps = await turning(cv); if (my !== running) return; R.draw(v.fps ? Math.round(v.fps) + " pictures a second" : "not measured", v.fps ? judge(v).s.draw : null, "draw");
-    v.page = await opening(book); if (my !== running) return; const j = judge(v); R.page(v.page ? (v.page / 1000).toFixed(v.page < 95 ? 2 : 1) + " seconds" : "not measured", v.page ? j.s.page : null, "page"); if (R.room) { const need = f.away ? 1e9 : 0; /* the data folder has 1 GB (packed.cjs compares), and nothing to copy when it is here already */ R.room(`${size(f.free)} free` + (f.away ? `, the book needs ${size(need)}` : ""), f.free < need + 3e8 ? 0 : f.free < 5e9 ? 1 : 2, "room") } await nap(still.matches ? 0 : 250); if (my !== running) return;
+    v.page = await opening(book); if (my !== running) return; const j = judge(v); R.page(v.page ? (v.page / 1000).toFixed(v.page < 95 ? 2 : 1) + " seconds" : "not measured", v.page ? j.s.page : null, "page"); if (R.room) { const need = f.away ? 1.07e9 : 0; /* the data folder has 1 GB (packed.cjs compares), and nothing to copy when it is here already */ R.room(`${size(f.free)} free` + (f.away ? `, the book needs ${size(need)}` : ""), f.free < need + 3e8 ? 0 : f.free < 5e9 ? 1 : 2, "room") } await nap(still.matches ? 0 : 250); if (my !== running) return;
     Object.assign(Check, { last: { ...v, ...j } }); cv.style.visibility = "hidden"; $("ckT").textContent = SAY[j.lv][0]; $("ckX").textContent = SAY[j.lv][1]; L.className = ""; L.inert = false; let pick = j.lv;
     const draw = () => { [...L.children].forEach((b, i) => { b.setAttribute("aria-checked", i === pick); b.tabIndex = i === pick ? 0 : -1 }); level(pick) };
     [...L.children].forEach((b, i) => { b.classList.toggle("best", i === j.lv); b.onclick = () => { pick = i; draw() } }); L.onkeydown = e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); pick = (pick + d + 3) % 3; draw(); L.children[pick].focus() }; draw();
@@ -74,7 +74,7 @@ const Check = (() => {
 
   /* ---- the rulebook: a PDF of the user. It can wait, because everything else works without it ---- */
   function books(lost) {
-    steps(1); $("suSteps").hidden = false; show(BOOKS); const F = $("suFound"), M = $("suMsg"); $("suText").textContent = lost ? `Your rulebook is not where it was (${lost}). Was it moved, or is a drive not plugged in?` : "This app does not contain the rulebook. If you own it as a PDF, show it here: page buttons all over the app then open the right page. The file stays where it is.";
+    steps(1); $("suSteps").hidden = false; show(BOOKS); const F = $("suFound"), M = $("suMsg"); $("suText").textContent = lost ? `Your rulebook is not where it was (${lost}). Was it moved, or is a drive not plugged in?` : "This app does not contain the rulebook. If you own it as a PDF, show it here. You can then read, mark and search it in the app, and page buttons open the right page. The file stays where it is and is never changed.";
     return new Promise(done => {
       const use = async f => { const r = await shell.useBook(f); if (r.error) M.textContent = r.error; else { hide(); done(r.pdf) } };
       $("suSkip").onclick = () => { hide(); done(null) }; $("suPick").onclick = async () => { const f = await shell.pickBook(); if (f) use(f) }; F.replaceChildren(); M.textContent = "Looking for it on this computer…";
@@ -82,10 +82,10 @@ const Check = (() => {
     });
   }
   /* ---- the expansion books: looks for them once and shows what gets a tab. Later they are found by themselves, at every start ---- */
-  async function more(base) {
+  async function more() {
     steps(2); $("suSteps").hidden = false; show(EXTRA); const T = $("smText"), L = $("smList"), ok = btn("big", "Start", null, null), add = btn("btn", "Add a book", "plus", async () => { await More.add(); draw() }); add.classList.add("tb"); $("smFoot").replaceChildren(add, ok); T.textContent = "Looking for expansion books on this computer…";
-    const draw = () => { const A = More.books, own = A.filter(b => b.path); T.textContent = A.length ? `${A.length} ${A.length === 1 ? "book" : "books"} found${own.length && own.length < A.length ? `, ${own.length} of them as PDFs on this computer` : ""}. Every one gets its own tab in the place “DLC”, apart from the rulebook.` : "None found. Put PDFs of books you own into a folder called “Expansion books” on your desktop, or add them here."; L.replaceChildren(...More.groups().map(([g, K]) => { const d = el("div"); d.append(el("span", "", g), el("output", "", K.length)); d.dataset.tip = g; d.dataset.more = K.map(b => b.title).join(", "); return d }), ...own.length ? [el("p", "", "PDFs on this computer: " + own.map(b => b.title).join(", "))] : []) };
-    await Promise.race([More.look(base, true), nap(7000)]); draw(); ok.focus({ preventScroll: true }); await new Promise(r => ok.onclick = r); S.xk = 1; keep(true); hide();
+    const draw = () => { const A = More.books; T.textContent = A.length ? `${A.length} ${A.length === 1 ? "book" : "books"} found. They get a place of their own, “DLC”, apart from the rulebook, but they open in the same reader.` : "None found. Put PDFs of books you own into a folder called “Expansion books” on your desktop, or add them here."; const G = More.groups(), tile = (t, n, tip) => { const d = el("div"); d.append(el("span", "", t)); if (n) { d.append(el("output", "", n)); d.dataset.tip = t; d.dataset.more = tip } return d }; L.replaceChildren(...(G.length > 1 ? G.map(([g, K]) => tile(g, K.length, K.map(b => b.title).join(", "))) : A.map(b => tile(b.title)))) };
+    await Promise.race([More.look(true), nap(7000)]); draw(); ok.focus({ preventScroll: true }); await new Promise(r => ok.onclick = r); S.xk = 1; keep(true); hide();
   }
   return { NAMES, WHAT, judge, set, books, more, last: null, first: async book => { await look(book, false); hide() }, again: async book => { await look(book, true); hide() }, get on() { return !$("setup").hidden } };
 })();

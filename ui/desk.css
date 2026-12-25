@@ -1,6 +1,8 @@
-/* The rulebook is shown by the PDF viewer of the program, which has its own tools for pages. So the tools for that are not needed here */
-body.book :is(#bPrev,#bNext,#bView,#bOut,#bZoom,#bIn,#bRib,#pen,#bNight,#find,#tries,#which,#ribs,#hits,.turnbtn),#xfind,#away,#wSec,#wPart,#mids,#knobs .knob:not(.mus){display:none!important}
-#bar:not(:has(.mus:not([hidden]))){display:none!important}
-body.book #stage{padding:0;overflow:hidden}body.book #book{position:absolute;inset:0;display:flex;width:auto;height:auto;transform:none;margin:0;padding:0}#book .gempty{margin:auto;max-width:520px}#book .gempty .big{margin:14px 0}
-#toc h3{margin:16px 10px 6px;font-size:13px;color:var(--dim);font-weight:600}#toc .jump{display:flex;justify-content:space-between;gap:12px;width:100%;padding:9px 10px;text-align:left;border-radius:6px}#toc .jump:hover{background:var(--card2)}#toc .jump small{color:var(--dim);white-space:nowrap}
+/* What is different in this edition: nobody reads aloud, so the bar at the bottom is only there when music plays */
+#bar:not(:has(.mus:not([hidden]))){display:none!important}#wSec,#wPart{display:none}
+/* the rulebook while it does not lie open: none was chosen, it is being opened, or it has a password */
+body.book:not(.read) #moreView{display:flex}body.book:not(.read) .onpaper{display:none!important}#moreView>.xnone{margin:auto}
+/* the list "Handy pages" */
+#toc h3{margin:16px 10px 6px;font-size:14px;color:var(--dim);font-weight:600}#toc .jump{display:flex;justify-content:space-between;gap:12px;width:100%;padding:9px 10px;text-align:left;border-radius:6px}#toc .jump:hover{background:var(--card2)}#toc .jump small{color:var(--dim);white-space:nowrap}
+/* the first window and the settings */
 #suBook .row{display:flex;gap:12px;justify-content:flex-end}#off{width:74px}

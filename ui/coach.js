@@ -52,7 +52,7 @@ const Coach = (() => {
     if (A?.one) C.append(line("one", "Who works for you", v, { small: A.one.find(o => o[0] === v)?.[1], roll: () => set(M.able(k, F)), L: A.one, pick: t => set(M.able(k, F, t)) })); if (A?.lang) C.append(line("lang", "Your extra language", v, { roll: () => set(M.able(k, F)), L: M.tongues(F), pick: t => set(M.able(k, F, t)) })); return [n, G, C];
   }
   function become(r) {
-    if (r === k) return; const c = Sheets.cur, old = { ...F }, was = k, lost = k && ["path", "stats", "skills", "arms", "gear", "cyber"].some(q => M.has(q, k, F)); Sheets.change(M.change(r, F)); if (!M.has("able", r, c.f)) Sheets.change(M.part("able", r, c.f)); draw(); if (lost) say(`Now ${an(r)}. What came with the ${was} is gone.`, "Undo", () => { Sheets.put(c, old); if (on && Sheets.cur === c) to(0) });         /* back to the step where the Role was changed, even if somebody went on in between */
+    const c = Sheets.cur; F = c.f; k = Sheets.role(c) || null; if (r === k) return; const old = { ...F }, was = k, lost = k && ["path", "stats", "skills", "arms", "gear", "cyber"].some(q => M.has(q, k, F)); Sheets.change(M.change(r, F)); if (!M.has("able", r, c.f)) Sheets.change(M.part("able", r, c.f)); draw(); if (lost) say(`Now ${an(r)}. What came with the ${was} is gone.`, "Undo", () => { Sheets.put(c, old); if (on && Sheets.cur === c) to(0) });         /* back to the step where the Role was changed, even if somebody went on in between */
   }
   function past() {
     const L = MAKE.life, [a, b] = (F.clothing || "").split(/, (.*)/s), from = L.origins.r.find(r => r[0] === F.origins), wear = (x, y) => set({ clothing: M.dress(x || M.any(L.clothing.r), y || M.any(L.affect.r)) }), low = t => t && t[0].toLowerCase() + t.slice(1), up = L.affect.r.find(r => low(r) === b) || b;
@@ -101,7 +101,7 @@ const Coach = (() => {
   }
   function ready() {
     const A = { ...Sheets.auto2(Sheets.cur), ...F }, L = SHEET.f.filter(b => b.s && b.i.endsWith(".lvl") && num(F[b.i])).map(b => [b.l.replace(/, level$/, ""), (num(A[b.s]) ?? 0) + num(F[b.i])]).sort((a, b) => b[1] - a[1]).slice(0, 3), W = [...[1, 2, 3, 4, 5, 6].map(n => F[`weapon${n}.name`]), F["shield.name"]].filter(Boolean), d = el("div", "starts"), go = (t, small, pic, f) => { const b = btn("", t, pic, f); if (small) b.append(el("small", "", small)); d.append(b) };
-    go("How a check works", "page 128", "play", () => hooks.start(128)); go("How a fight works", "page 168", "play", () => hooks.start(168)); go("Print it, or save it as a PDF", "", "print", () => Sheets.pdf()); go("Make another character", "", "plus", () => { stop(); Maker.open() });
+    go("How a check works", "page 128", "book", () => hooks.start(128)); go("How a fight works", "page 168", "book", () => hooks.start(168)); go("Print it, or save it as a PDF", "", "print", () => Sheets.pdf()); go("Make another character", "", "plus", () => { stop(); Maker.open() });
     return [thing(k || "", `${A.hpMax ?? "–"} Hit Points, armor ${F["body.sp"] || "none"}`), L.length ? thing("Best at", L.map(([t, n]) => `${t} ${n}`).join(", ")) : null, W.length ? thing("Carries", W.join(", ")) : null, say2(tapped("A picture is still missing? Click the frame at the top left of the sheet. If you want this guide again, it is in the menu beside the name in the list.")), head("What now?"), d].filter(Boolean);
   }
 

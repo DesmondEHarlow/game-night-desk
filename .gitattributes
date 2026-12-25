@@ -1,0 +1,3 @@
+# the PDF engine and its licenses are not ours: GitHub leaves them out when it counts the languages
+ui/pdfium/** linguist-vendored
+*.wasm binary

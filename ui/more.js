@@ -1,90 +1,63 @@
-/* The expansion books: PDFs of the user, each with a tab of its own, apart from the rulebook. The program finds them by their names or in a folder called “Expansion books” (main.js), or they are added by hand.
-   The PDF viewer that is part of the program shows them. This file can also show prepared books, with pages as pictures, headings and search (data/more/): this edition has none. */
+/* The expansion books: PDFs that belong to you. They stand apart from the rulebook, but open in the same reader (book.js), with the same tools and the same search (search.js).
+   The program finds them by their names, or in a folder called “Expansion books” (main.js), or you add them by hand. The files stay where they are. Highlights and bookmarks are kept with your notes. The free books that can be downloaded get their proper names and are sorted into groups (data/books.js). */
 "use strict";
-const MORE = {};
 const More = (() => {
-  const V = $("moreView"), NAV = $("shelf"), X = $("x"), Q = $("xq"), seek = $("seek"), ORDER = ["Rules", "For the Game Master", "Weapons and gear", "People and enemies", "Adventures", "Places", "Elflines Online", "Extras for the big books", "Lists", "My own books"];
-  let base = "", list = [], mine = [], cur = null, B = null, own = false, want = null, i = -1, timer = 0, drag = null, follow = true, q = "", typing = 0, mute = 0, hooks = { now() { }, close() { }, back() { } }, opened = new Set(), looked = false, scanned = 0, reader = false, tap = 0, sec = -1, was = null;
-  const data = new Map(), M = () => S.more ||= { id: "", at: {}, pg: {}, zoom: 1 }, all = () => [...list, ...mine], find = id => all().find(b => b.id === id), low = s => s.toLowerCase().replace(/[’‘]/g, "'");
-  MORE.list = L => list = L; MORE.open = b => { b.low = b.text.map(low); data.set(b.id, b) };
-  const load = async (b, again) => { if (!b || b.url) return null; if (!data.has(b.id) || again) await addScript(`${base}more/${b.id}/book.js?${Date.now()}`).catch(() => { }); return data.get(b.id) || null };
-  const mins = b => b.secs ? long(b.secs) : "";
+  const V = $("moreView"), NAV = $("shelf"), ORDER = ["Rules", "For the Game Master", "Weapons and gear", "People and enemies", "Adventures", "Places", "Extras for the big books", "Lists", "My own books"], sources = new Map(), parts = new Map(), M = () => S.more ||= { id: "", at: {}, pg: {}, zoom: 1 };
+  let all = [], cur = null, opened = new Set(), folded = false, looked = false, scanned = 0, ticket = 0, hooks = { opened() { }, left() { }, known() { } };         /* all: the books. cur: the one that was opened last. folded: its headings are hidden. opened: these groups are shown */
+  const find = id => all.find(b => b.id === id), title = id => id ? find(id)?.title || "A book that is not here any more" : "Your rulebook";
+
+  async function source(b) {         /* a book for the reader. Its words are read right after it was opened, so the search knows them */
+    let s = sources.get(b.id); if (s) return s; s = await Pdf.source(b.id, () => shell.readPdf(b.path), { at: M().pg[b.id] || 0, save: p => { M().pg[b.id] = p; keep() }, links: { core: BOOK.pages } }); if (s.error) return s; setTimeout(() => s.all().catch(() => { }), 500); sources.set(b.id, s); return s;
+  }
+  function part(id) {         /* a book for the list at the side */
+    const b = find(id), s = sources.get(id), old = parts.get(id); if (!b) return null; if (old && old.src === s) return old; const p = { n: "x:" + id, book: id, title: b.title, src: s, marks: s?.toc.map(([t, pg, lv]) => [0, t, pg, lv]) }; parts.set(id, p); return p;
+  }
 
   /* ---- which books are there ---- */
-  async function look(root, scan) {         /* scan: the PDFs on this computer too. That is done at the start, when somebody opens this place, and when a book was added */
-    if (root) base = root; const old = JSON.stringify([list, mine]), n = list.length; await addScript(base + "more/list.js?" + Date.now()).catch(() => { }); if (shell.moreBooks && (scan || !scanned || list.length !== n)) { scanned = Date.now(); mine = await shell.moreBooks(list.map(b => b.file)).catch(() => mine) } const first = !looked; looked = true; if (JSON.stringify([list, mine]) === old && !first) return;         /* first: nothing found is news too, the page says "looking" until then */
-    if (S.mode === "more") { nav(); let b = cur && find(cur.id); if (cur && !b) { b = list.find(b => b.file === cur.file); cur = null; return b ? show(b.id, true) : start() } if (b && b.secs && !cur.secs) { cur = b; B = await load(b, true); head(); bar(true) } else if (!cur) start() } }
-  async function add() { const r = await shell.addMore(); if (!r) return; await look(null, true); const b = mine.find(b => b.path === r) || all().find(b => b.file === r); if (b) show(b.id) }
+  const named = b => { const [title, group] = window.BOOKS?.[b.id.replace("pdf:", "")] || []; return title ? { ...b, title, group } : b }, groups = () => ORDER.map(g => [g, all.filter(b => (ORDER.includes(b.group) ? b.group : "My own books") === g)]).filter(g => g[1].length);
+  async function look(scan) {         /* the program looks for them at the start, when somebody opens this place, and when a book was added */
+    const old = JSON.stringify(all); if (shell.moreBooks && (scan || !scanned)) { scanned = Date.now(); all = await shell.moreBooks([], []).then(L => L.map(named).sort((a, b) => a.title.localeCompare(b.title)), () => all) }
+    const first = !looked; looked = true; if (JSON.stringify(all) === old && !first) return; setTimeout(() => hooks.known()); if (cur && !find(cur.id)) cur = null; if (S.mode !== "more") return; if (cur) Player.toc(); else open();         /* first: nothing found is news too, the page says "looking" until then */
+  }
+  async function add() { const f = await shell.addMore(); if (!f) return; await look(true); const b = all.find(b => b.path === f); if (!b) return say("A book with this name is on the list already."); if (S.mode === "more") show(b.id) }
 
-  /* ---- the tabs ---- */
-  const groups = () => [...ORDER, ...new Set(all().map(b => b.group).filter(g => !ORDER.includes(g)))].map(g => [g, all().filter(b => b.group === g)]).filter(g => g[1].length);
-  function nav() {
-    const top = NAV.querySelector(".glist")?.scrollTop || 0, h = el("header"), L = el("div", "glist"); h.append(el("h2", "", "DLC")); if (shell.addMore) { const a = btn("btn", "Add a book", "plus", add); a.dataset.tip = "Choose a PDF of a book you own. It gets a tab here"; h.append(a) }
-    for (const [g, K] of groups()) {
-      const on = opened.has(g), t = btn("xgroup", g, on ? "down" : "right", () => { on ? opened.delete(g) : opened.add(g); nav() }); t.setAttribute("aria-expanded", on); t.append(el("output", "", K.length)); L.append(t); if (!on) continue;
-      for (const b of K) { const r = btn("xtab", b.title, null, () => show(b.id)); r.dataset.id = b.id; r.append(el("small", "", mins(b))); if (b.about) { r.dataset.tip = b.title; r.dataset.more = b.about } if (cur?.id === b.id && !q) { r.setAttribute("aria-current", "true"); L.append(r); const H = (B?.marks || []).filter(m => m[3] < 3); if (H.length > 1) { const o = el("ol"); H.forEach(m => { const l = el("li", m[3] > 1 ? "l2" : ""), z = btn("", m[1], null, () => { jumpTo(m); hooks.close() }); z.append(el("span", "p", m[2] + 1)); l.m = m; l.append(z); o.append(l) }); L.append(o) } } else L.append(r) }
-    }
-    if (!all().length) L.append(el("p", "xnone", looked ? "No expansion books here yet." : "Looking for expansion books…")); NAV.replaceChildren(h, L); L.scrollTop = top; sec = -1; here();
-  }
-  const here = () => { const m = secNow(); if (m === sec) return; sec = m; NAV.querySelectorAll("li").forEach(l => l.classList.toggle("now", l.m === m)) };
-
-  /* ---- a book ---- */
-  function start() { const b = find(M().id) || groups()[0]?.[1][0]; if (b) return show(b.id, true); const d = el("div", "gempty"); d.append(icon("book"), el("h2", "", looked ? "No expansion books found" : "Looking for expansion books…")); if (looked) d.append(el("p", "", shell.addMore ? "Put the PDFs into a folder called “Expansion books” on your desktop, or press “Add a book”." : "This works only in the program, not in a browser.")); V.replaceChildren(d) }
-  async function show(id, quiet) {
-    const b = find(id); if (!b) return; q = Q.value = ""; if (cur?.id !== id) { store(); X.pause(); X.removeAttribute("src"); i = -1; want = null; sec = -1 } const D = await load(b); cur = b; B = D; M().id = id; if (!opened.has(b.group)) { if (!quiet) opened.add(b.group); else opened = new Set([b.group]) } keep(); nav(); draw(); if (!quiet) hooks.close(); if (B?.secs) { want = M().at[id] || 0; if (want > B.secs - 6) want = 0 } if ($("a").paused) own = true; follow = true; bar(true);
-    const n = M().pg[id] || 0; requestAnimationFrame(() => { const p = V.querySelector(`.xp[data-n="${n}"]`); V.querySelector(".xscroll")?.scrollTo(0, p && n ? p.offsetTop - 8 : 0) });
-  }
-  function head() {
-    const H = el("header", "xhead"), t = el("div", "tx"); t.append(el("h1", "", cur.title), el("p", "", [cur.about, cur.pages && cur.pages + (cur.pages === 1 ? " page" : " pages"), cur.secs ? mins(cur) + " to listen to" : ""].filter(Boolean).join(" · "))); H.append(t);
-    if (cur.url) { const b = cur, x = btn("btn", "Take it off the list", "x", async () => { x.disabled = true; await shell.hideMore(b.path); if (cur === b) cur = null; await look(null, true); say(`“${b.title}” is off the list. The file itself was not touched.`); start() }); H.append(x) } const o = V.querySelector(".xhead"); if (o) o.replaceWith(H); return H;
-  }
+  /* ---- the list on the left ---- */
   function draw() {
-    V.querySelector(".xhead")?.remove(); const H = head(), R = el("div", "xscroll"); document.body.classList.toggle("rawpdf", !!cur.url); if (cur.url) { const f = el("iframe", "xpdf"); f.title = cur.title; f.src = cur.url + "#navpanes=0&view=FitH"; V.replaceChildren(H, f); return }
-    if (!B) { R.append(el("p", "xnone", "This book can’t be opened. Is the data folder still there?")); V.replaceChildren(H, R); return }
-    B.pages.forEach(([w, h], n) => { const p = el("div", "xp"), m = el("img"); p.dataset.n = n; p.style.setProperty("--r", w / h); p.style.aspectRatio = w + "/" + h; m.loading = "lazy"; m.decoding = "async"; m.alt = "Page " + (n + 1); m.src = `${base}more/${cur.id}/${n}.avif`; m.draggable = false; p.append(m, el("i", "xm")); R.append(p) }); const k = btn("btn xback", "Back to the voice", "vol", () => { follow = true; mark(true) }); k.hidden = true; V.replaceChildren(H, R, k); size();
-    let wait = 0; R.onscroll = () => { if (wait) return; wait = setTimeout(() => { wait = 0; const y = R.scrollTop + R.clientHeight * .35; let n = 0; for (const p of R.querySelectorAll(".xp")) if (p.offsetTop <= y) n = +p.dataset.n; if (cur) M().pg[cur.id] = n; keep() }, 200) };
-    for (const e of ["wheel", "touchmove"]) R.addEventListener(e, () => { if (!X.paused) { follow = false; k.hidden = false } }, { passive: true });
-    R.onclick = e => { const p = e.target.closest(".xp"); if (!p || !B.secs || getSelection().toString()) return; const r = p.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, n = +p.dataset.n, l = B.lines.findIndex(([g, b]) => b && g === n && x >= b[0] - .01 && x <= b[2] + .01 && y >= b[1] - .008 && y <= b[3] + .008); if (l < 0) return; clearTimeout(tap); tap = setTimeout(() => { follow = true; go(B.at[l], true) }, PHONE ? 300 : 0) };
-    if (PHONE) R.ondblclick = e => { clearTimeout(tap); const w = R.scrollWidth, h = R.scrollHeight, r = R.getBoundingClientRect(), x = (R.scrollLeft + e.clientX - r.left) / w, y = (R.scrollTop + e.clientY - r.top) / h; M().zoom = (M().zoom || 1) > 1 ? 1 : 2.2; size(); R.scrollLeft = x * R.scrollWidth - R.clientWidth / 2; R.scrollTop = y * R.scrollHeight - R.clientHeight / 2; keep() };         /* a double tap: bigger, and back */
-  }
-  const size = () => V.style.setProperty("--z", M().zoom || 1), zoom = d => { const Z = [.5, .67, .8, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5, 3], z = M().zoom || 1, R = V.querySelector(".xscroll"), y = R ? (R.scrollTop + R.clientHeight / 2) / R.scrollHeight : 0; M().zoom = d ? Z[clamp(Z.findIndex(v => v >= z - .01) + d, 0, Z.length - 1)] : 1; size(); if (R) { R.scrollTop = y * R.scrollHeight - R.clientHeight / 2; R.scrollLeft = (R.scrollWidth - R.clientWidth) / 2 } keep() };
-  function toPage(n, y = 0) { const R = V.querySelector(".xscroll"), p = R?.querySelector(`.xp[data-n="${n}"]`); if (!p) return; const top = p.offsetTop + p.offsetHeight * y - (y ? R.clientHeight * .25 : 8); R.scrollTo({ top, behavior: still.matches || Math.abs(top - R.scrollTop) > R.clientHeight * 3 ? "auto" : "smooth" }) }
-  function jumpTo(m) { const l = m[0]; if (B.secs && l >= 0) { follow = true; go(B.at[l]) } else toPage(m[2]) }
-
-  /* ---- the search: names first, then every page ---- */
-  async function search() {
-    const w = low(q).split(/\s+/).filter(Boolean); if (!w.length) return cur ? (nav(), draw(), mark(true)) : start(); const my = ++mute; await Promise.all(list.map(b => load(b))); if (my !== mute || !q) return;
-    const R = el("div", "xscroll xhits"), H = el("header", "xhead"), t = el("div", "tx"); let n = 0, books = 0; for (const b of all()) {
-      const D = data.get(b.id), title = w.every(x => low(b.title + " " + (b.about || "")).includes(x)), P = D ? D.low.map((s, k) => w.every(x => s.includes(x)) ? k : -1).filter(k => k >= 0) : []; if (!title && !P.length) continue; n += P.length; books++; const s = el("section"), h = btn("xhit", b.title, null, () => show(b.id)); s.append(h); s.sort = title ? 0 : 1;
-      for (const k of P.slice(0, 4)) { const at = D.low[k].indexOf(w[0]), a = Math.max(0, at - 60), z = btn("xsnip", "", null, async () => { await show(b.id); setTimeout(() => toPage(k), 60) }), sn = el("span"); sn.append((a ? "…" : "") + D.text[k].slice(a, at), el("mark", "", D.text[k].slice(at, at + w[0].length)), D.text[k].slice(at + w[0].length, at + 110) + "…"); z.append(el("b", "", "Page " + (k + 1)), sn); s.append(z) } if (P.length > 4) s.append(el("small", "", `and ${P.length - 4} more pages`)); R.append(s);
+    const top = NAV.querySelector(".glist")?.scrollTop || 0, G = groups(), one = G.length === 1, L = el("div", one ? "glist one" : "glist");         /* one: there is only one group, then it needs no name */
+    for (const [g, K] of G) {
+      const on = one || opened.has(g), t = btn("xgroup", g, on ? "down" : "right", () => { on ? opened.delete(g) : opened.add(g); Player.toc() }); t.setAttribute("aria-expanded", on); t.append(el("output", "", K.length)); if (!one) L.append(t); if (on) for (const b of K) L.append(row(b));
     }
-    [...R.children].sort((a, b) => a.sort - b.sort).forEach(s => R.append(s)); t.append(el("h1", "", books ? `“${q.trim()}”` : "Not in the DLC"), el("p", "", books ? `${n} ${n === 1 ? "page" : "pages"} in ${books} ${books === 1 ? "book" : "books"}` : `Nothing here fits “${q.trim()}”. The search of the rulebook is a separate one.`)); H.append(t); V.replaceChildren(H, R); NAV.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    if (!all.length) L.append(el("p", "xnone", looked ? "No expansion books here yet." : "Looking for expansion books…")); if (shell.addMore) { const a = btn("newrow", "Add a book you own", "plus", add); a.dataset.tip = "Choose a PDF. It opens here like all the others"; L.append(a) } NAV.replaceChildren(L); L.scrollTop = top; $("wBooks").setAttribute("aria-selected", !S.ribs);
   }
-  Q.oninput = () => { clearTimeout(typing); q = Q.value; typing = setTimeout(search, 160) }; Q.onkeydown = e => { if (e.key === "Escape" && Q.value) { e.stopPropagation(); Q.value = q = ""; mute++; search() } else if (e.key === "Escape") Q.blur() };
+  function row(b) {
+    const p = part(b.id), is = cur?.id === b.id, n = p.src?.n, many = p.marks?.length > 1, d = Player.entry(p, { on: is, open: is && !folded && many, small: n && n + (n === 1 ? " page" : " pages"), tip: is ? "Go to page 1" : "Open this book", go: () => { if (!is) { hooks.left(); return show(b.id) } if (!folded && many && Book.shown(0)) { folded = true; return Player.toc() } folded = false; if (More.reading) Player.visit(p); Player.toc() } });
+    d.dataset.id = b.id; if (is) d.append(off(b)); return d;
+  }
+  function off(b) {
+    const d = el("div", "xacts"), x = btn("btn", "Take it off the list", "x", async () => { x.disabled = true; await shell.hideMore(b.path); await look(true); say(`“${b.title}” is off the list. The file itself was not touched.`) }); d.append(x); return d;
+  }
 
-  /* ---- the voice ---- */
-  const t = () => want ?? X.currentTime, after = s => { const A = B?.at || []; let a = 0, b = A.length - 1, r = 0; while (a <= b) { const m = (a + b) >> 1; if (A[m] <= s + .04) { r = m; a = m + 1 } else b = m - 1 } return r };
-  const heads = () => (B?.marks || []).filter(m => m[0] >= 0), secNow = () => { if (!B?.secs) return null; const k = after(t()); let r = null; for (const m of heads()) if (m[3] < 3 && m[0] <= k) r = m; return r };
-  const store = () => { if (cur && B?.secs && (want == null && X.src)) M().at[cur.id] = +X.currentTime.toFixed(1) };
-  function ready() { if (!B?.secs) return false; if (!X.src) { X.src = `${base}more/${cur.id}/voice.opus`; X.playbackRate = S.rate; X.volume = $("a").volume } return true }
-  function go(s, play) { if (!ready()) return; s = clamp(s, 0, B.secs - .3); if (X.readyState > 0) { X.currentTime = s; want = null } else want = s; own = true; if (play) X.play().catch(() => { }); step(true); store(); keep() }
-  const toggle = () => { if (!cur) return; if (!X.paused) return X.pause(); if (ready()) { own = true; X.play().catch(() => { }); follow = true; step(true) } }, by = s => go(t() + s), prev = () => { const k = after(t()), L = heads().filter(m => m[0] <= k), m = L.at(-1), o = t() - (B?.at[m?.[0]] ?? 0) > 4 ? m : L.at(-2); if (B?.secs) { follow = true; go(o ? B.at[o[0]] : 0) } }, next = () => { const k = after(t()), m = heads().find(m => m[0] > k); if (m) { follow = true; go(B.at[m[0]]) } };
-  function mark(force) { const L = B?.lines?.[i], P = V.querySelectorAll(".xm.on"); P.forEach(m => m.classList.remove("on")); if (!L || q) return; if (!L[1]) { if (follow && force !== true) toPage(L[0]); return } const p = V.querySelector(`.xp[data-n="${L[0]}"]`); if (!p) return; const m = p.lastChild, b = L[1]; if (S.marker) { Object.assign(m.style, { left: b[0] * 100 + "%", top: b[1] * 100 + "%", width: (b[2] - b[0]) * 100 + "%", height: (b[3] - b[1]) * 100 + "%" }); m.classList.add("on") } const k = V.querySelector(".xback"), R = p.parentNode, y = p.offsetTop + b[1] * p.offsetHeight, e = p.offsetTop + b[3] * p.offsetHeight; if (follow) { if (k) k.hidden = true; if (S.follow || force) if (y < R.scrollTop + 20 || e > R.scrollTop + R.clientHeight - 40) toPage(L[0], b[1]) } }
-  function step(force) { if (!B?.secs) return; const k = after(t()); if (k !== i || force) { i = k; const m = secNow(); if (!force && m !== was && $("sleep").value === "end" && !X.paused) { was = m; return hooks.nap() } was = m; mark(force); here(); hooks.now() } bar(); if (++step.n % 40 === 0) { store(); keep() } } step.n = 0;
-  X.onloadedmetadata = () => { X.playbackRate = S.rate; if (want != null) { X.currentTime = want; want = null } step(true) }; X.onseeked = () => step(true); X.onerror = () => { if (X.getAttribute("src")) say("The recording of this book can’t be opened. Is the data folder still there?") };
-  X.onplay = X.onpause = () => { clearInterval(timer); if (!X.paused) { timer = setInterval(step, 110); if (!$("a").paused) $("a").pause() } store(); keep(); if (own) bar(true); hooks.now() }; X.onended = () => { M().at[cur.id] = 0; want = 0; X.removeAttribute("src"); X.load(); bar(true); say(`That was all of “${cur.title}”.`); hooks.now() };
-  $("a").addEventListener("play", () => { if (!X.paused) X.pause(); if (S.mode !== "more" && own) { own = false; hooks.back() } }); $("a").addEventListener("pause", () => { if (S.mode === "more" && !own) { own = true; bar(true) } }); $("a").addEventListener("volumechange", () => X.volume = $("a").volume); $("a").addEventListener("ratechange", () => X.playbackRate = S.rate);
+  /* ---- opening one ---- */
+  function open(id, p) {         /* this one, or the one that was open the last time, or the first */
+    const b = find(id || M().id) || groups()[0]?.[1][0]; if (b) return show(b.id, p); const d = el("div", "gempty"); d.append(icon("book"), el("h2", "", looked ? "No expansion books found" : "Looking for expansion books…")); if (looked) d.append(el("p", "", shell.addMore ? "Put the PDFs into a folder called “Expansion books” on your desktop, or press “Add a book you own”." : "This works only in the program, not in a browser.")); V.replaceChildren(d); hooks.opened(); Player.toc(); return Promise.resolve(false);
+  }
+  async function show(id, p) {
+    const b = find(id); if (!b) return false; const my = ++ticket, here = () => my === ticket && S.mode === "more"; cur = b; M().id = id; folded = false; opened.add(groups().find(g => g[1].includes(b))?.[0]); keep(); Player.toc();
+    let s = sources.get(id); if (!s) { const wait = setTimeout(() => { if (here()) { hooks.opened(); V.replaceChildren(el("p", "xnone", `Opening “${b.title}”…`)) } }, 250); s = await source(b).catch(() => ({ error: "engine" })); clearTimeout(wait); if (!here()) return false }
+    if (s.error) { hooks.opened(); V.replaceChildren(Pdf.instead(s.error, { id, name: `“${b.title}”`, url: b.url, go: () => here() && show(id, p) })); return false }
+    V.replaceChildren(); Book.open(s, p); hooks.opened(); Player.toc(); NAV.querySelector(".part.on")?.scrollIntoView({ block: "nearest" }); return true;
+  }
 
-  /* ---- the bar at the bottom ---- */
-  const knob = f => seek.querySelector("i").style.width = seek.querySelector("em").style.left = clamp(f, 0, 1) * 100 + "%";
-  function bar(all) { if (!own || !cur) return; const s = B?.secs ? t() : 0, m = secNow(), T = B?.secs || 0; if (all) { seek.querySelectorAll("u").forEach(u => u.remove()); const b = $("cPlay"); b.replaceChildren(icon(X.paused ? "play" : "pause")); b.setAttribute("aria-label", X.paused ? "Play" : "Pause"); document.title = cur.title + " – Game Night Desk" } $("wSec").textContent = m ? m[1] : cur.title; $("wPart").textContent = T ? "DLC · " + cur.title : cur.url || cur.quiet ? "DLC · only to read" : "DLC"; $("t0").textContent = clock(s); $("t1").textContent = clock(T); if (drag == null) knob(T ? s / T : 0); seek.setAttribute("aria-valuemax", Math.round(T)); seek.setAttribute("aria-valuenow", Math.round(s)); seek.setAttribute("aria-valuetext", clock(s)) }
-  const frac = e => { const r = seek.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) }, mineNow = f => e => { if (!own) return; e.stopImmediatePropagation(); if (B?.secs) f(e) };
-  seek.addEventListener("pointerdown", mineNow(e => { if (e.button) return; e.preventDefault(); drag = frac(e); knob(drag); seek.setPointerCapture(e.pointerId) }), true); seek.addEventListener("pointermove", mineNow(e => { const f = frac(e), T = $("tip"), L = heads().filter(m => B.at[m[0]] <= f * B.secs); if (drag != null) knob(drag = f); T.replaceChildren(el("b", "", L.at(-1)?.[1] || cur.title), el("div", "", clock(f * B.secs))); T.hidden = false; T.style.left = clamp(e.clientX - T.offsetWidth / 2, 6, innerWidth - T.offsetWidth - 6) + "px"; T.style.top = seek.getBoundingClientRect().top - T.offsetHeight - 8 + "px" }), true);
-  seek.addEventListener("pointerup", mineNow(() => { if (drag == null) return; const f = drag; drag = null; $("tip").hidden = true; follow = true; go(f * B.secs) }), true); seek.addEventListener("pointercancel", mineNow(() => drag = null), true); seek.addEventListener("keydown", mineNow(e => { const d = { ArrowLeft: -15, ArrowRight: 30, PageUp: -60, PageDown: 60 }[e.key]; if (d) { e.preventDefault(); by(d) } }), true);
+  /* ---- the search: every book, every page (Text.hits) ---- */
+  async function search(q) {
+    const W = Text.low(q).trim().split(/\s+/).filter(Boolean), R = []; let unread = 0;
+    for (const b of all) { const s = sources.get(b.id), T = s?.flat() || null, name = Text.low(b.title), fits = W.every(x => Text.word(name, x) >= 0), P = T ? Text.hits(T, s.toc, q) : []; if (!T) unread++; if (fits || P.length) R.push({ b, name: fits, best: Math.max(0, ...P.map(p => p.v || +p.exact)), pages: P }) }
+    R.sort((x, y) => y.name - x.name || y.best - x.best || y.pages.length - x.pages.length); return { books: R, unread };
+  }
+  async function readAll() { for (const b of all) { const s = await source(b).catch(() => null); if (s && !s.error) await s.all().catch(() => { }) } }         /* the words of all books: only when somebody searches */
 
   return {
-    setup(root, h) { base = root; Object.assign(hooks, h); look(); setInterval(() => { if (S.mode === "more") look() }, 120000) },
-    open() { if ($("a").paused) own = true; nav(); cur ? bar(true) : start(); if (looked) look(null, Date.now() - scanned > 60000) }, shut() { if (X.paused) { own = false; hooks.back() } }, show, look, add, groups, zoom, toggle, by, prev, next, nap() { X.pause() }, store, get own() { return own }, get playing() { return !X.paused }, get books() { return all() }, get cur() { return cur }, get data() { return B }, audio: X,
-    card: () => null, turn(d) { const e = V.querySelector(".xscroll"); e?.scrollBy({ top: d * e.clientHeight * .85, behavior: still.matches ? "auto" : "smooth" }); if (!X.paused) follow = false }, find(s) { Q.value = q = s; return search() }, get q() { return q }
+    setup(h) { Object.assign(hooks, h); $("wBooks").onclick = () => Ribs.show(false); look() }, open(id, p) { const r = open(id, p); if (looked && Date.now() - scanned > 60000) look(true); return r }, draw: () => S.mode === "more" && draw(), show, look, add, groups, part, title, search, readAll, find,
+    get books() { return all }, get cur() { return cur }, get reading() { return !!cur && Book.id === cur.id }
   };
 })();
