@@ -1,0 +1,10 @@
+// npm test: can every file be read, does everything the page asks for exist, and does the data have the right shape? Needs only Node.js
+"use strict";
+const fs = require("fs"), path = require("path"), vm = require("vm"), ROOT = path.join(__dirname, ".."), read = f => fs.readFileSync(path.join(ROOT, f), "utf8"); let bad = 0;
+const ok = (yes, what) => { if (!yes) bad++; console.log((yes ? "ok   " : "BAD  ") + what) };
+for (const d of [".", "ui", "data"]) for (const f of fs.readdirSync(path.join(ROOT, d)).filter(f => f.endsWith(".js"))) { let good = true; try { new vm.Script(read(path.join(d, f)), { filename: f }) } catch (e) { good = false; console.log(e.message) } ok(good, path.join(d, f)) }
+const page = read("ui/index.html"); for (const [, f] of page.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css|png|webp))"/g)) ok(fs.existsSync(path.join(ROOT, "ui", f)), "ui/index.html finds " + f);
+const box = vm.createContext({}); for (const f of ["rules", "make", "sheet"]) vm.runInContext(read(`data/${f}.js`), box); const { RULES: R, MAKE: M, SHEET: S } = box;
+ok(R.skills.length > 60 && R.skills.every(s => s.i && s.n && s.s), "every skill has a name and a STAT"); ok(R.guns.every(g => g.d > 0 && R.rg[g.rg]), "every gun has damage and ranges"); ok(R.foes.every(f => f.hp > 0 && f.arms.length && f.g in R.foegroups), "every enemy can fight"); ok(Object.values(M.life).every(t => t.r.length === 10), "ten answers in every table for the past");
+ok(Object.keys(M.roles).length === 10 && Object.keys(M.roles).every(r => S.roles[r]), "ten Roles"); const ids = S.f.map(f => f.i); ok(new Set(ids).size === ids.length, "every box of the sheet has a name of its own"); ok(S.f.every(f => f.r[0] >= 0 && f.r[1] >= 0 && f.r[2] > 0 && f.r[3] > 0 && f.r[0] + f.r[2] <= S.w && f.r[1] + f.r[3] <= S.h), "every box lies on the paper"); for (const n of ["1", "1n", "2", "2n", "3", "3n"]) ok(fs.existsSync(path.join(ROOT, `data/sheet/${n}.svg`)), `sheet ${n}.svg`);
+console.log(bad ? `${bad} BAD` : "ALL FINE"); process.exit(bad ? 1 : 0);

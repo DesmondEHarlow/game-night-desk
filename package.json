@@ -1,0 +1,106 @@
+{
+  "name": "game-night-desk",
+  "productName": "Game Night Desk",
+  "version": "1.0.0",
+  "description": "A free reader and game table for use with Cyberpunk RED: characters, dice, combat, tables, notes and music",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "test": "node tests/check.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "desktopName": "game-night-desk.desktop",
+  "build": {
+    "appId": "app.gamenightdesk",
+    "productName": "Game Night Desk",
+    "copyright": "MIT License",
+    "asar": true,
+    "files": [
+      "main.js",
+      "preload.js",
+      "music.js",
+      "icon.png",
+      "ui/**/*",
+      "data/**/*"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "electronLanguages": [
+      "en-US",
+      "en"
+    ],
+    "publish": null,
+    "npmRebuild": false,
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Game",
+      "icon": "build/icon.png",
+      "executableName": "game-night-desk",
+      "syncDesktopName": true,
+      "synopsis": "Characters, dice and combat for your game night",
+      "maintainer": "Game Night Desk"
+    },
+    "appImage": {
+      "artifactName": "Game-Night-Desk-Linux.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "artifactName": "Game-Night-Desk-Windows.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Game Night Desk",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "installerSidebar": "build/sidebar.bmp",
+      "uninstallerSidebar": "build/sidebar.bmp",
+      "differentialPackage": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.role-playing-games",
+      "icon": "build/icon.png",
+      "identity": null,
+      "darkModeSupport": true,
+      "artifactName": "Game-Night-Desk-Mac-${arch}.${ext}"
+    },
+    "afterPack": "build/slim.cjs"
+  }
+}
