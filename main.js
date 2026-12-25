@@ -1,7 +1,7 @@
 /* The program around the page: window, files, and where your PDFs are. The page itself (ui/) can only do what preload.js offers it. */
 "use strict";
 const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeImage, powerSaveBlocker, screen, session, shell } = require("electron");
-const fs = require("fs"), os = require("os"), path = require("path"), { pathToFileURL } = require("url"), { execFile } = require("child_process"), Songs = require("./music.js");
+const fs = require("fs"), os = require("os"), path = require("path"), { pathToFileURL } = require("url"), Songs = require("./music.js");
 const NAME = "Game Night Desk", mac = process.platform === "darwin", windows = process.platform === "win32";
 app.setName(NAME); app.setPath("userData", process.env.DESK_DATA || path.join(app.getPath("appData"), NAME)); if (windows) app.setAppUserModelId("app.gamenightdesk");
 const HOME = app.getPath("userData"), at = (...p) => path.join(HOME, ...p); let locked = false;         /* locked: nobody may write into the folder of the app. It says so, a window that never comes would be worse */
@@ -54,30 +54,38 @@ const DATA = path.join(__dirname, "data"), offered = new Set(), device = d => { 
 const isPdf = f => { try { const h = fs.openSync(f, "r"), b = Buffer.alloc(5); try { fs.readSync(h, b, 0, 5, 0) } finally { fs.closeSync(h) } return b.toString("latin1") === "%PDF-" } catch (_) { return false } };
 const isRules = f => /\.pdf$/i.test(f) && /cyberpunk|^rtg|^cpr/i.test(f) && /^(cyberpunk(red)?)?(core)?(rule)?(book)?(digital)?(edition)?$/.test(plainName(f)) && /red|core|rulebook|cpr/i.test(f);
 async function findBook() {
-  const out = []; await walk([...["desktop", "documents", "downloads"].map(k => [own(k), 3]), ...[...near(), ...await drives()].map(d => [d, 1])], (r, L) => { for (const e of L) if (e.isFile() && isRules(e.name) && isPdf(path.join(r, e.name))) out.push(path.join(r, e.name)) }); out.forEach(f => offered.add(f)); return out.slice(0, 5);
+  const out = [], links = []; await walk([...["desktop", "documents", "downloads"].map(k => [own(k), 3]), ...[...near(), ...await drives()].map(d => [d, 1])], (r, L) => { for (const e of L) if (isRules(e.name)) { const f = path.join(r, e.name); if (e.isFile()) { if (isPdf(f)) out.push(f) } else if (e.isSymbolicLink()) links.push(f) } });
+  for (const f of links) if (await inTime(fs.promises.stat(f).then(s => s.isFile()), 1500, false) && isPdf(f)) out.push(f);         /* a link to the book counts too */
+  out.forEach(f => offered.add(f)); return out.slice(0, 5);
 }
 async function pickBook() { const r = await dialog.showOpenDialog(win, { title: "Choose your rulebook", properties: ["openFile"], filters: [{ name: "PDF", extensions: ["pdf"] }], defaultPath: app.getPath("documents") }); if (r.canceled || !r.filePaths[0]) return null; offered.add(r.filePaths[0]); return r.filePaths[0] }
-const shown = f => ({ file: path.basename(f), url: pathToFileURL(f).href });
+const shown = f => ({ file: path.basename(f), path: f, url: pathToFileURL(f).href });
 function useBook(f) { if (!offered.has(f)) return { error: "Please choose the file again." }; if (!isPdf(f)) return { error: "That file is not a PDF." }; remember({ pdf: f }); return { ok: true, pdf: shown(f) } }
 const book = () => { const f = conf.pdf, here = !!f && fs.existsSync(f); return { dir: DATA, night: true, url: pathToFileURL(DATA + path.sep).href, pdf: here ? shown(f) : null, lost: f && !here ? f : "" } };
 
-/* ---- expansion books as PDF files: looked for in the usual places by their names, or added by hand. Files with other names are never listed. ---- */
+/* ---- expansion books as PDF files: looked for in the usual places by their names, or added by hand. Files with other names are never listed., and those the user has taken out: these only come back when they are added by hand ---- */
 const plainName = f => path.basename(String(f)).toLowerCase().replace(/\.pdf$/, "").replace(/^rtg[-_ ]*(cpred|cpr|cx|cp)?[-_ ]*(dlc[-_ ]*)?/, "").replace(/[-_ ]*v?\d+(\.\d+)+$/, "").replace(/[^a-z0-9]/g, "");
 const MORE_NAMES = /blackchrome|dangergal|interfacered|nightcity2045|streetstories|talesofthered|hopereborn|edgerunnersmission|hotpursuit|toggle.?stemple|elflinesonline|cyberpunkred.*(jumpstart|easymode|expansion|dlc)/, NOT_MORE = /core(rule)?book(digital)?$|cyberpunkredcore|corebook.*digital|^cyberpunkred$|(?<!scream)sheet|atlas|maps?$|token|errata/;
 const isMore = (dir, f) => /\.pdf$/i.test(f) && !NOT_MORE.test(plainName(f)) && (/^rtg[-_ ]*(cpr|cpred|cx)[-_ ]/i.test(f) || MORE_NAMES.test(plainName(f)) || /^(cyberpunk.*)?(expansion books?|expansions?|dlcs?)$/i.test(path.basename(dir)));
-const moreTitle = f => path.basename(f).replace(/\.pdf$/i, "").replace(/^RTG[-_ ]*(CPRed|CPR|CX|CP)?[-_ ]*(DLC[-_ ]*)?/i, "").replace(/[-_ ]*v?\d+(\.\d+)+$/i, "").replace(/[_-]+/g, " ").replace(/([a-z])([A-Z0-9])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").replace(/\s+/g, " ").trim() || path.basename(f);
+const moreTitle = f => path.basename(f).replace(/\.pdf$/i, "").replace(/^RTG[-_ ]*(CPRed|CPR|CX|CP)?[-_ ]*(DLC[-_ ]*)?/i, "").replace(/[-_ ]*v?\d+(\.\d+)+$/i, "").replace(/[_-]+/g, " ").replace(/([a-z])([A-Z0-9])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").replace(/(\d)([A-Z][a-z])/g, "$1 $2").replace(/([a-z])ofthe(?= [A-Z])/g, "$1 of the").replace(/([a-z]{3})(?<!o)(of|(?<=[^aio])the|(?<=[^uc][^ouck]s)and)(?= [A-Z])/g, "$1 $2").replace(/\s+/g, " ").trim() || path.basename(f);         /* the last two: small words that hang on the one before, like in "DaysofRain" */
 const listed = new Set();
-async function findMore(ready) {
-  const have = new Set((Array.isArray(ready) ? ready : []).map(plainName)), off = new Set(conf.moreOff || []), out = [];
+async function findMore(ready, taken) {
+  const names = L => new Set((Array.isArray(L) ? L : []).map(plainName)), have = names(ready), gone = names(taken), off = new Set(conf.moreOff || []), out = [], links = [];
   const put = f => { const k = plainName(f); if (have.has(k) || off.has(f)) return; have.add(k); listed.add(f); out.push({ id: "pdf:" + k, file: path.basename(f), path: f, title: moreTitle(f), group: "My own books", about: "", pages: 0, secs: 0, url: pathToFileURL(f).href }) };
   for (const f of conf.more || []) if (await inTime(fs.promises.access(f).then(() => true), 1500, false)) put(f);
-  await walk([[conf.pdf && path.dirname(conf.pdf), 1], ...near().map(d => [d, 1]), ...["desktop", "documents", "downloads"].map(k => [own(k), 3]), ...(await drives()).map(d => [d, 1])], (r, L) => { for (const e of L) if (e.isFile() && isMore(r, e.name)) put(path.join(r, e.name)) }); return out.sort((a, b) => a.title.localeCompare(b.title));
+  await walk([[conf.pdf && path.dirname(conf.pdf), 1], ...near().map(d => [d, 1]), ...["desktop", "documents", "downloads"].map(k => [own(k), 3]), ...(await drives()).map(d => [d, 1])], (r, L) => { for (const e of L) if (isMore(r, e.name) && !gone.has(plainName(e.name))) e.isFile() ? put(path.join(r, e.name)) : e.isSymbolicLink() && links.push(path.join(r, e.name)) });
+  for (const f of links) if (await inTime(fs.promises.stat(f).then(s => s.isFile()), 1500, false)) put(f);         /* a link to a book counts too */
+  return out.sort((a, b) => a.title.localeCompare(b.title));
 }
 async function addMore() {
   const r = await dialog.showOpenDialog(win, { title: "Add expansion books", properties: ["openFile", "multiSelections"], filters: [{ name: "PDF", extensions: ["pdf"] }], defaultPath: app.getPath("desktop") }); if (r.canceled || !r.filePaths.length) return null;
   remember({ more: [...new Set([...(conf.more || []), ...r.filePaths])], moreOff: (conf.moreOff || []).filter(f => !r.filePaths.includes(f)) }); return r.filePaths[0];
 }
 const hideMore = f => listed.has(f) && remember({ more: (conf.more || []).filter(x => x !== f), moreOff: [...new Set([...(conf.moreOff || []), String(f)])] });
+
+/* ---- the PDF engine (ui/pdf.js), and the PDFs from the list and the rulebook. The page itself can't read files, and gets no other ones ---- */
+const engine = () => { const f = (...n) => fs.promises.readFile(path.join(__dirname, "ui", ...n)); return Promise.all([f("pdfium", "pdfium.js"), f("text.js"), f("pdfwork.js"), f("pdfium", "pdfium.wasm")]).then(([a, b, c, d]) => ({ engine: String(a), text: String(b), work: String(c), wasm: Uint8Array.from(d) })) };
+const readPdf = f => listed.has(String(f)) || f && f === conf.pdf ? fs.promises.readFile(String(f)).then(b => new Uint8Array(b.buffer, b.byteOffset, b.length)).catch(() => null) : null;
 
 /* ---- the music: a folder of the user. Chosen in the app, or one with "music" in its name beside the notes or beside the rulebook ---- */
 const isDir = d => { try { return fs.statSync(d).isDirectory() } catch (_) { return false } }; let looking = null;
@@ -138,7 +146,7 @@ if (locked) app.whenReady().then(async () => { await dialog.showMessageBox({ typ
     Menu.setApplicationMenu(mac ? Menu.buildFromTemplate([{ role: "appMenu" }, { role: "editMenu" }, { role: "windowMenu" }]) : null); const s = session.defaultSession; s.setPermissionRequestHandler((w, p, ok) => ok(false)); s.webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] }, (d, go) => go({ cancel: true }));         /* the app never goes online */
     const mine = f => (e, ...a) => { if (e.senderFrame !== win?.webContents.mainFrame) throw new Error("no"); return f(...a) }, on = (n, f) => ipcMain.handle(n, mine(f));
     on("load", () => ({ notes: loadKept("notes"), people: loadKept("characters"), music: loadKept("music"), game: loadKept("game"), state: read(at("state.json")), book: book(), notesFile: copyFile(), version: app.getVersion() })); on("notes", saveNotes); on("people", t => keep("characters", t)); on("saveMusic", t => keep("music", t)); on("saveGame", t => keep("game", t)); on("music", music); on("pickMusic", pickMusic); on("pdf", savePdf); on("openPdf", () => { if (lastPdf) shell.openPath(lastPdf) }); on("copy", t => clipboard.writeText(String(t))); on("full", () => win.setFullScreen(!win.isFullScreen())); on("window", () => { if (win.isFullScreen()) win.setFullScreen(false) });
-    on("state", t => { JSON.parse(t); write(at("state.json"), t) }); on("find", findBook); on("more", findMore); on("addMore", addMore); on("hideMore", hideMore); on("use", f => useBook(String(f))); on("flushed", shut); on("facts", facts); on("level", n => remember({ level: [0, 1, 2].includes(n) ? n : 2 })); on("soft", () => remember({ simple: true })); on("install", yes => install(!!yes)); on("folder", () => { const f = copyFile(); fs.existsSync(f) ? shell.showItemInFolder(f) : shell.openPath(HOME) });
+    on("state", t => { JSON.parse(t); write(at("state.json"), t) }); on("find", findBook); on("more", findMore); on("addMore", addMore); on("hideMore", hideMore); on("engine", engine); on("readPdf", readPdf); on("use", f => useBook(String(f))); on("flushed", shut); on("facts", facts); on("level", n => remember({ level: [0, 1, 2].includes(n) ? n : 2 })); on("soft", () => remember({ simple: true })); on("install", yes => install(!!yes)); on("folder", () => { const f = copyFile(); fs.existsSync(f) ? shell.showItemInFolder(f) : shell.openPath(HOME) });
     on("pick", pickBook);
     on("awake", v => { if (v && awake < 0) awake = powerSaveBlocker.start("prevent-app-suspension"); if (!v && awake >= 0) { powerSaveBlocker.stop(awake); awake = -1 } }); if (!await linux()) return app.quit(); open(); app.on("activate", () => { if (!win) open() });
   });

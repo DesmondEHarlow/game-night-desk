@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Game Night Desk</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; worker-src blob:; connect-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' file: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' file:; worker-src blob:; connect-src 'none'; object-src 'none'">
 <link rel="stylesheet" href="app.css"><link rel="stylesheet" href="neon.css"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="more.css"><link rel="stylesheet" href="light.css"><link rel="stylesheet" href="desk.css"></head>
 <body class="starting loading book">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -29,6 +29,7 @@
 <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5.500 15H4V4h11v1.500"/></symbol>
 <symbol id="i-one" viewBox="0 0 24 24"><path d="M7 4h10v16H7z"/></symbol>
 <symbol id="i-two" viewBox="0 0 24 24"><path d="M3 5h9v14H3zM12 5h9v14h-9z"/></symbol>
+<symbol id="i-flow" viewBox="0 0 24 24"><path d="M6 2.500v4.500h12V2.500M6 21.500V17h12v4.500M12 9v6M9.800 11L12 8.800 14.200 11M9.800 13l2.200 2.200 2.200-2.200"/></symbol>
 <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1"/></symbol>
 <symbol id="i-todo" viewBox="0 0 24 24"><path d="M4 4.500h6v6H4zM4 14h6v6H4zM14 7.500h6M14 17h6M5.500 7.500l1.300 1.300L9 6"/></symbol>
@@ -78,9 +79,9 @@
 
 <div id="app">
   <aside id="side" aria-label="Contents and lists">
-    <div id="find"><svg><use href="#i-find"/></svg><textarea id="q" rows="1" maxlength="300" placeholder="Ask anything, or type a page" autocomplete="off" spellcheck="false" aria-label="Search the book in your own words, or type a page number"></textarea><button id="qx" type="button" aria-label="Empty the search" hidden><svg><use href="#i-x"/></svg></button></div>
+    <div id="find"><svg><use href="#i-find"/></svg><textarea id="q" rows="1" maxlength="300" placeholder="Search your rulebook" autocomplete="off" spellcheck="false" aria-label="Search your rulebook, or type a page number"></textarea><button id="qx" type="button" aria-label="Empty the search" hidden><svg><use href="#i-x"/></svg></button></div>
     <div id="tries" hidden></div>
-    <div id="which" role="tablist" aria-label="Part of the book"><button role="tab" data-f="Gameplay">Gameplay</button><button role="tab" data-f="Lore">Lore</button><button role="tab" id="wRibs">Bookmarks<small id="wRibsN"></small></button></div>
+    <div id="which" role="tablist" aria-label="Part of the book"><button role="tab" id="wBooks">Books</button><button role="tab" data-f="Contents">Contents</button><button role="tab" data-f="Handy">Handy pages</button><button role="tab" id="wRibs">Bookmarks<small id="wRibsN"></small></button></div>
     <div id="toc"></div>
     <div id="ribs"></div>
     <div id="hits" hidden></div>
@@ -95,22 +96,21 @@
   <main id="mid">
     <div id="tools">
       <div class="grp"><button id="bSide" class="ib" data-tip="Contents and search" data-key="C"><svg><use href="#i-toc"/></svg></button>
-        <div id="place" role="group" aria-label="Places"><button id="bBook" aria-label="Book" data-tip="The book" data-key="K"><svg><use href="#i-book"/></svg><span>Book</span></button><button id="bChar" aria-label="Characters" data-tip="Character sheets" data-key="K"><svg><use href="#i-id"/></svg><span>Characters</span></button><button id="bGame" aria-label="Game" data-tip="Game: dice, skills and combat" data-key="G"><svg><use href="#i-dice"/></svg><span>Game</span></button><button id="bRef" aria-label="Reference" data-tip="Quick reference: all tables, simplified" data-key="R"><svg><use href="#i-grid"/></svg><span>Reference</span></button><button id="bDlc" aria-label="DLC" data-tip="Expansion books and DLC, each with its own tab" data-key="L"><svg><use href="#i-copy"/></svg><span>DLC</span></button><button id="bMusic" aria-label="Music" data-tip="Your music" data-key="J"><svg><use href="#i-music"/></svg><span>Music</span></button></div><button id="bBack" class="tb onbook" data-key="Alt ←" hidden><svg><use href="#i-back"/></svg><span></span></button></div>
+        <div id="place" role="group" aria-label="Places"><button id="bBook" aria-label="Book" data-tip="Your rulebook" data-key="K"><svg><use href="#i-book"/></svg><span>Book</span></button><button id="bChar" aria-label="Characters" data-tip="Character sheets" data-key="K"><svg><use href="#i-id"/></svg><span>Characters</span></button><button id="bGame" aria-label="Game" data-tip="Game: dice, skills and combat" data-key="G"><svg><use href="#i-dice"/></svg><span>Game</span></button><button id="bRef" aria-label="Reference" data-tip="Quick reference: all tables, simplified" data-key="R"><svg><use href="#i-grid"/></svg><span>Reference</span></button><button id="bDlc" aria-label="DLC" data-tip="Your expansion books" data-key="L"><svg><use href="#i-copy"/></svg><span>DLC</span></button><button id="bMusic" aria-label="Music" data-tip="Your music" data-key="J"><svg><use href="#i-music"/></svg><span>Music</span></button></div><button id="bBack" class="tb onbook" data-key="Alt ←" hidden><svg><use href="#i-back"/></svg><span></span></button></div>
       <div class="grp mid onsheet" id="pages3" role="group" aria-label="Page of the sheet"><button class="tb" aria-label="Stats and skills"><span>Stats and skills</span><i>1</i></button><button class="tb" aria-label="Life and gear"><span>Life and gear</span><i>2</i></button><button class="tb" aria-label="Cyberware"><span>Cyberware</span><i>3</i></button></div>
       <div class="grp mid onbook"><button id="bPrev" class="ib" data-tip="Page back" data-key="Page Up"><svg><use href="#i-left"/></svg></button>
         <label id="pageBox"><span>Page</span><input id="pageNo" type="text" inputmode="numeric" autocomplete="off" aria-label="Go to page"><span id="pageOf"></span></label>
         <button id="bNext" class="ib" data-tip="Next page" data-key="Page Down"><svg><use href="#i-right"/></svg></button></div>
       <div class="grp mid ongame" id="gtabs" role="group" aria-label="Part of the game"><button class="tb" data-t="rolls" aria-label="Rolls"><svg><use href="#i-dice"/></svg><span>Rolls</span></button><button class="tb" data-t="skills" aria-label="Skills"><svg><use href="#i-star"/></svg><span>Skills</span></button><button class="tb" data-t="combat" aria-label="Combat"><svg><use href="#i-target"/></svg><span>Combat</span></button></div>
-      <label class="grp mid onref" id="rfind"><svg><use href="#i-find"/></svg><input id="rq" type="text" placeholder="Find a weapon, a part, a price…" autocomplete="off" spellcheck="false" aria-label="Search the tables"></label>
-      <label class="grp mid onmore" id="xfind"><svg><use href="#i-find"/></svg><input id="xq" type="text" placeholder="Search all DLC" autocomplete="off" spellcheck="false" aria-label="Search all DLC"></label>
+      <label class="grp mid onref" id="rfind"><svg><use href="#i-find"/></svg><input id="rq" type="text" placeholder="Find a weapon, a rule, an injury…" autocomplete="off" spellcheck="false" aria-label="Search the tables"></label>
       <label class="grp mid onmusic" id="mfind"><svg><use href="#i-find"/></svg><input id="mq" type="text" placeholder="Find a song" autocomplete="off" spellcheck="false" aria-label="Find a song"></label>
-      <div class="grp"><button id="bView" class="ib onbook" data-tip="One page or two pages" data-key="V"><svg><use href="#i-two"/></svg></button>
+      <div class="grp"><button id="bFlow" class="ib onbook" data-tip="Scroll through the book" data-key="S"><svg><use href="#i-flow"/></svg></button><button id="bView" class="ib onbook" data-tip="One page or two pages" data-key="V"><svg><use href="#i-two"/></svg></button>
         <button id="bOut" class="ib onpaper" data-tip="Smaller" data-key="−"><svg><use href="#i-minus"/></svg></button><button id="bZoom" class="tb onpaper" data-tip="Back to normal size" data-key="0">100%</button><button id="bIn" class="ib onpaper" data-tip="Bigger" data-key="+"><svg><use href="#i-plus"/></svg></button>
         <span class="bar onpaper"></span>
         <button id="bRib" class="ib onbook" data-tip="Bookmark for this page" data-key="B"><svg><use href="#i-rib"/></svg></button>
         <div id="pen" class="onbook" role="group" aria-label="Highlighter"><button id="bPen" class="ib" data-tip="Highlighter: just pull over the text" data-key="H"><svg><use href="#i-pen"/></svg></button><span id="inks"></span></div>
         <button id="bAuto" class="tb onsheet" aria-label="Auto numbers" data-tip="Work out the numbers that follow from others: Hit Points, Humanity, Death Save and every BASE"><svg><use href="#i-sum"/></svg><span>Auto numbers</span></button><button id="bPdf" class="ib onsheet" data-tip="Save this character as a PDF, to print or to share"><svg><use href="#i-print"/></svg></button>
-        <button id="bNotes" class="tb" data-tip="Notepad" data-key="N"><svg><use href="#i-note"/></svg><span>Notes</span></button>
+        <button id="bNotes" class="tb" data-tip="Highlights and notepad" data-key="N"><svg><use href="#i-note"/></svg><span>Notes</span></button>
         <span class="bar"></span>
         <button id="bNight" class="ib onpaper" data-tip="Dark mode" data-key="D"><svg><use href="#i-moon"/></svg></button><button id="bHelp" class="ib" data-tip="Guide: the basics, step by step" data-key="F1"><svg><use href="#i-help"/></svg></button><button id="bSet" class="ib" data-tip="Settings"><svg><use href="#i-set"/></svg></button><button id="bFull" class="ib" data-tip="Full screen" data-key="F11"><svg><use href="#i-full"/></svg></button></div>
     </div>
@@ -121,7 +121,6 @@
       <div id="musicView" tabindex="-1"></div>
       <div id="gameView" tabindex="-1"></div><div id="refView" tabindex="-1"></div><div id="moreView" tabindex="-1"></div>
       <div id="pop" role="dialog" aria-label="Highlight" hidden></div>
-      <div id="away" hidden><button id="aBack"></button><button id="aHere">Read from this page</button></div>
       <div id="toast" role="status" hidden></div>
       <div id="song" role="status" hidden><img alt=""><div class="tx"><span>Now playing</span><b></b><small></small></div><button class="ib" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button><i></i></div>
       <section id="deck" aria-label="Music player" hidden>
@@ -143,16 +142,9 @@
   </aside>
 
   <footer id="bar">
-    <div id="what"><b id="wSec">Pick a part, or press Play</b><span id="wPart"></span>
+    <div id="what">
       <div id="mini" hidden><button id="mOpen" type="button" data-tip="Open the music player"><img alt=""><span></span></button><button id="mPlay" class="ib" type="button" aria-label="Play the music" data-tip="Music on or off" data-key="P"><svg><use href="#i-play"/></svg></button><button id="mNext" class="ib" type="button" data-tip="Next song"><svg><use href="#i-next"/></svg></button><button id="mUp" class="ib" type="button" data-tip="Open the music player"><svg><use href="#i-pop"/></svg></button></div></div>
-    <div id="mids">
-      <div id="ctl"><button id="cPrev" class="ib" data-tip="Previous section" data-key="Ctrl ←"><svg><use href="#i-prev"/></svg></button><button id="cBack" class="tb" data-tip="Back 15 seconds" data-key="←">−15 s</button><button id="cPlay" aria-label="Play" data-tip="Play or pause" data-key="Space"><svg><use href="#i-play"/></svg></button><button id="cFwd" class="tb" data-tip="Forward 30 seconds" data-key="→">+30 s</button><button id="cNext" class="ib" data-tip="Next section" data-key="Ctrl →"><svg><use href="#i-next"/></svg></button></div>
-      <div id="line"><span id="t0">0:00</span><div id="seek" role="slider" tabindex="0" aria-label="Position in this part" aria-valuemin="0"><i></i><em></em></div><span id="t1">0:00</span></div>
-    </div>
     <div id="knobs">
-      <label class="knob"><button id="kSpeed" class="tb lab" data-tip="Back to normal speed">Speed</button><input id="speed" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="Speed"><output id="oSpeed">1×</output></label>
-      <label class="knob"><button id="kVol" class="tb lab" data-tip="Sound on or off" data-key="M"><svg><use href="#i-vol"/></svg><span>Voice</span></button><input id="vol" type="range" min="0" max="100" step="1" value="80" aria-label="Volume of the voice"><output id="oVol">80%</output></label>
-      <label class="knob sleep"><svg><use href="#i-moon"/></svg><select id="sleep" aria-label="Sleep timer"><option value="0">No sleep timer</option><option value="15">Stop in 15 min</option><option value="30">Stop in 30 min</option><option value="60">Stop in 1 hour</option><option value="end">Stop after this section</option></select></label>
       <label class="knob mus" hidden><button id="kMus" class="tb lab" data-tip="Music on or off" data-key="P"><svg><use href="#i-music"/></svg><span>Music</span></button><input id="mvol" type="range" min="0" max="100" step="1" value="35" aria-label="Volume of the music"><output id="oMus">35%</output></label>
     </div>
   </footer>
@@ -168,6 +160,6 @@
   <section id="suMore" hidden><h1>Expansion books</h1><p id="smText" role="status"></p><div id="smList"></div><p class="row" id="smFoot"></p></section></div></div>
 
 <div id="print" aria-hidden="true"></div>
-<audio id="a" preload="auto"></audio><audio id="m" preload="auto"></audio><audio id="x" preload="auto"></audio>
-<script src="base.js"></script><script src="book.js"></script><script src="notes.js"></script><script src="music.js"></script><script src="sheet.js"></script><script src="maker.js"></script><script src="coach.js"></script><script src="dice.js"></script><script src="game.js"></script><script src="fight.js"></script><script src="ref.js"></script><script src="more.js"></script><script src="guide.js"></script><script src="check.js"></script><script src="carry.js"></script><script src="app.js"></script>
+<audio id="m" preload="auto"></audio>
+<script src="base.js"></script><script src="text.js"></script><script src="turn.js"></script><script src="book.js"></script><script src="sources.js"></script><script src="pdf.js"></script><script src="notes.js"></script><script src="desk.js"></script><script src="ribs.js"></script><script src="search.js"></script><script src="music.js"></script><script src="sheet.js"></script><script src="maker.js"></script><script src="coach.js"></script><script src="dice.js"></script><script src="game.js"></script><script src="fight.js"></script><script src="ref.js"></script><script src="more.js"></script><script src="guide.js"></script><script src="check.js"></script><script src="carry.js"></script><script src="app.js"></script>
 </body></html>

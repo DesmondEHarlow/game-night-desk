@@ -1,24 +1,28 @@
 # Game Night Desk
 
-**A free reader and game table for use with Cyberpunk RED.** Characters, dice, combat, quick tables, notes, music and your own rulebook PDF, together in one program. It works without the internet, has no ads and no account, and sends nothing anywhere.
+**A free reader and game table for use with Cyberpunk RED.** Your own rulebook and expansion books, characters, dice, combat, quick tables, notes and music, together in one program. It works without the internet, has no ads and no account, and sends nothing anywhere.
 
 > Game Night Desk is unofficial content provided under the Homebrew Content Policy of R. Talsorian Games and is not approved or endorsed by RTG. This content references materials that are the property of R. Talsorian Games and its licensees.
 
-**The rulebook is not included.** You need your own copy to play. If you have it as a PDF, the program opens it at the right page for you.
+**The rulebook is not included.** You need your own copy to play. If you have it as a PDF, you can read, mark and search it right in the program, and every table opens it at the right page.
 
 ![A character sheet that fills itself in](docs/characters.png)
 
-| Skills | Combat | Tables |
-|---|---|---|
-| ![Skills](docs/skills.png) | ![Combat](docs/combat.png) | ![Tables](docs/reference.png) |
+| Your books | Skills |
+|---|---|
+| ![An open book with a highlight, and its chapters at the side](docs/reader.png) | ![Skills](docs/skills.png) |
+| **Combat** | **Tables** |
+| ![Combat](docs/combat.png) | ![Tables](docs/reference.png) |
+
+<sub>The book in the picture is a made-up example, not a book of the game.</sub>
 
 ## What it can do
 
+- **Your books:** the rulebook and all your expansion books open in the same reader. Turn the pages like in a real book, or scroll. One page or two, light or dark. Highlight text, add notes, set bookmarks, and search every page. A page number in the text is a link: click it and you are there.
 - **Characters:** three pages of character sheet to type into. The dice can fill in a whole new character, or a guide takes you through it step by step. Hit Points, Humanity and skill numbers are worked out for you. Save a character as a PDF to print it.
 - **Skills:** type what somebody wants to do, like "climb a wall". You see the skill, the number and the chance, and roll with one click.
 - **Combat:** pick players and enemies. The program keeps the order, health, armor and bullets, and explains every roll in plain words. You can roll real dice instead and type in the result.
 - **Quick tables:** ranges, armor, cover, critical injuries, healing and more, sorted and easy to search. Every table has a button that opens your rulebook at the right page.
-- **Your PDFs:** the rulebook has its own place, and every expansion book gets its own tab.
 - **Notes and music:** a notepad with as many tabs as you like, and a player for your own songs.
 
 ## Install it
@@ -45,7 +49,24 @@ The buttons at the top are the places of the program. The button on the far left
 
 ### Book
 
-Your rulebook opens here. The list at the side jumps to good places to start and to the most important rules. Page buttons all over the program bring you here too. If they open the wrong page, go to **Settings > Your rulebook** and change how many pages come before page 1.
+Your rulebook opens here. The list at the side has three parts:
+
+- **Contents:** the chapters of your PDF. The list always shows where you are.
+- **Handy pages:** good places to start, and the rules you need most often.
+- **Bookmarks:** the pages you marked.
+
+| You want to | Do this |
+|---|---|
+| Turn a page | Click the arrows beside the book, use the arrow keys, or pull a page over at its outer edge |
+| Scroll instead | The button with the arrow above the book, or **S**. It counts for all books |
+| See one page or two | **V** |
+| Read in the dark | The moon, or **D** |
+| Highlight something | Pull the mouse over the words and pick a color. Click the highlight later to add a note or to remove it |
+| Set a bookmark | Click the ribbon at the top corner of a page, or press **B** |
+| Find a word | The box at the top left, or **Ctrl F** |
+| Go to a page | Type its number at the top. It is the number printed in the book, not that of the file |
+
+Page buttons all over the program bring you here too, and the curved arrow at the top takes you back to where you were. Your PDF is never changed: highlights and bookmarks are saved with your notes.
 
 ### Characters
 
@@ -71,7 +92,7 @@ Short tables, sorted by topic. Click a topic on the left or type a word at the t
 
 ### DLC
 
-Your other PDFs, each with a tab of its own, so they never mix with the rulebook. **Take it off the list** hides a book. The file itself is never touched.
+Your other PDFs have a place of their own, so they never mix with the rulebook. They open in the same reader, with everything it can do, and the box at the top left searches all of them at once. The free books from R. Talsorian Games are sorted into groups. **Take it off the list** hides a book. The file itself is never touched.
 
 ### Music and Notes
 
@@ -84,12 +105,18 @@ Choose a folder with your songs under **Music**. A heart makes a song a favorite
 | K, G, R, L, J | Characters, Game, Reference, expansion books, Music. The same key again goes back to the book |
 | N | Notes |
 | C | The list at the side |
-| Ctrl F | Search the tables or your songs |
+| ← → | Page back, next page |
+| Page Up, Page Down, Space | Turn the page, or scroll on |
+| Ctrl Home, Ctrl End | First page, last page |
+| Alt ← | Back to the page before a jump |
+| S, V | Scroll through a book, one page or two |
+| + − 0 | Bigger, smaller, normal |
+| D | Dark pages |
+| B, H | Bookmark, highlighter |
+| 1 to 5 | Color for the selected text |
+| Ctrl F | Search your books, the tables or your songs |
 | T | In a fight: next turn |
 | Ctrl Z | In the game: undo |
-| + − 0 | Character sheet bigger, smaller, normal |
-| Page Up, Page Down | Next page of the sheet |
-| D | Dark character sheets |
 | P, Shift P | Music on or off, next song |
 | F11, F1 | Full screen, the guide |
 
@@ -108,7 +135,9 @@ A copy of your notes that you can read without the program is in `Documents/Game
 ## If something goes wrong
 
 - **My rulebook is not found.** Press **Choose the PDF** and pick it yourself. Its name does not matter then.
-- **Page buttons open the wrong page.** Settings > Your rulebook > "The wrong page opens?".
+- **Page buttons open the wrong page.** The program finds out by itself how many pages of the file come before page 1. If it is wrong, change it in Settings > Your rulebook > "The wrong page opens?".
+- **My PDF has a password.** The app asks for it, then the PDF opens like every other book. The password is never saved, so you type it again the next time you start the app.
+- **The search finds nothing in my PDF.** Some PDFs are only photos of pages. You can read them, but there are no words in them to search or to mark.
 - **It is slow or the window stays black.** Settings > This computer > Light. If you can't get that far, start the program once with `--simple` behind its name.
 - **I changed something by accident.** In the game, use Undo. For characters and notes, the folder above has `Older copies`.
 - **Something else?** Open an issue here on GitHub. Say what you did, what happened, and whether you use Windows, Mac or Linux. Please don't post pages of the rulebook.
@@ -131,7 +160,10 @@ Use `--win` or `--mac` instead of `--linux` for the other systems. There is no b
 | `main.js`, `preload.js` | the program around the pages: window, files, finding your PDFs. It blocks every connection to the internet |
 | `music.js` | reads titles and pictures out of your songs |
 | `ui/app.js` | start, going from place to place, settings, keys |
-| `ui/book.js`, `ui/more.js` | your rulebook and your expansion books |
+| `ui/book.js`, `ui/turn.js` | the reader for all books: turning, scrolling, zoom, dark pages, marks, links |
+| `ui/pdf.js`, `ui/pdfwork.js`, `ui/pdfium/` | draws the pages of a PDF and finds its words. The engine is PDFium |
+| `ui/desk.js`, `ui/more.js` | your rulebook with its chapters, and your expansion books |
+| `ui/search.js`, `ui/text.js`, `ui/ribs.js` | the search, finding words on a page, bookmarks |
 | `ui/sheet.js`, `ui/maker.js`, `ui/coach.js` | the character sheet, new characters, the step-by-step guide |
 | `ui/dice.js`, `ui/game.js`, `ui/fight.js` | the rules of a roll, the places Rolls and Skills, combat |
 | `ui/ref.js` | the quick tables |

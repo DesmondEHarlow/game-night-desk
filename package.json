@@ -1,7 +1,7 @@
 {
   "name": "game-night-desk",
   "productName": "Game Night Desk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A free reader and game table for use with Cyberpunk RED: characters, dice, combat, tables, notes and music",
   "license": "MIT",
   "main": "main.js",
