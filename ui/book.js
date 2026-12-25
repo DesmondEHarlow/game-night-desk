@@ -41,22 +41,32 @@ const Book = (() => {
   const wish = () => src.look(night_(), col * (devicePixelRatio || 1) * (PHONE ? Phone.book?.s || 1 : 1)), ok = i => i.tagName === "IMG" ? i.complete && i.naturalWidth > 0 : !!i.done;         /* wish: the pictures that are the right ones now: day or night, big or small */
   function pic(n) {
     let i = pics.get(n);
-    if (i) { pics.delete(n); pics.set(n, i); return i }
-    const [w, h] = size(n), r = devicePixelRatio || 1; i = src.pic(n, look, Math.round(w * r), Math.round(h * r)); i.classList.add("pic"); pics.set(n, i);
+    if (i && sound(i)) { pics.delete(n); pics.set(n, i); return i }
+    const [w, h] = size(n), r = devicePixelRatio || 1; i = src.pic(n, look, Math.round(w * r), Math.round(h * r)); i.classList.add("pic"); i.gen = gen; pics.set(n, i); i.drawn?.then(() => { if (pics.get(n) === i) i.gone ? lost(n, i) : came(n, i) });
     const max = many(); if (pics.size > max) for (const [m] of pics) { if (pics.size <= max * .75) break; if (!faces.get(m)?.isConnected) { pics.delete(m); faces.delete(m); snaps.delete(m) } }
     if (faces.size > max + 2) for (const [m, f] of faces) if (m !== null && !pics.has(m) && !f.isConnected) { faces.delete(m); snaps.delete(m) }         /* after a switch between day and night, old pages have no picture here any more */
     return i;
   }
+  /* The graphics of the computer have started again: a driver that crashed, or the computer was asleep (main.js says so). A drawn picture can be black everywhere after that, and it does not say so. gen: so often it happened. Every picture we kept from before is looked at once after it, also those of the other books. A new one never: some pages really are black */
+  let gen = 0; const black = c => { try { const x = c.getContext("2d"); return [.2, .4, .6, .8].every(y => x.getImageData(0, c.height * y | 0, c.width, 1).data.every((v, i) => i % 4 === 3 || !v)) } catch (_) { return true } }, sound = i => { if (i.gone) return false; if (!i.done || i.gen === gen) return true; i.gen = gen; return !(i.gone = black(i)) };
+  function fresh() { gen++; snaps.clear(); blur = null; if (k < 0) return; Turn.finish(); again(); warm() }
+  /* A picture that will never come (gone, see pdf.js): as long as its page lies open it is asked for again, a little later every time (tries: t so often, on the clock that runs; what other parts ask for meanwhile does not count). After six seconds the page says so, instead of lying there empty. came: it is there. Another part of the reader may have asked for it (a page is drawn ahead, or it is about to turn), then the open page takes it from here */
+  const tries = new Map(), came = (n, i) => { tries.delete(n); const f = faces.get(n); if (!f) return; f.oops?.remove(); f.oops = null; if (f.isConnected && k >= 0 && f.querySelector(":scope>.pic")?.gone && pics.get(n) === i) again() };
+  function lost(n, i) {
+    if (!faces.get(n)?.isConnected) return; const q = tries.get(n) || { t: 0, on: 0 }; if (q.on) return; if (q.t > 3 || i.why === "slow") return sorry(n); tries.set(n, q);
+    q.on = setTimeout(() => { q.on = 0; if (tries.get(n) === q && k >= 0 && faces.get(n)?.isConnected && pics.get(n)?.gone) again() }, 150 * 3 ** q.t++);
+  }
+  function sorry(n) { const f = faces.get(n); if (f.oops) return; const d = f.oops = el("div", "oops"); d.append(el("p", "", "This page can’t be drawn right now."), btn("btn", "Try again", null, () => { d.remove(); f.oops = null; tries.delete(n); again() })); d.onpointerdown = e => e.stopPropagation(); f.append(d) }
   const loaded = i => (i.drawn || i.decode()).catch(() => { }), ready = n => n == null ? Promise.resolve() : loaded(pic(n));
   function face(n, side) {
     let f = faces.get(n);
     if (!f) {
-      f = el("div", "page"); f.n = n; f.look = look;
+      f = el("div", "page"); f.n = n; f.look = look; if (n !== null) f.dataset.n = src.num(n);         /* its number can be seen as long as there is no picture */
       if (n === null) f.classList.add("in");
       else { f.append(pic(n)); for (const c of ["marks", "lights", "hot", "found", "now", "nowd", "sel", "seld", "lnk", "pins"]) f.append(f[c] = el("div", "lay " + c)); const v = btn("rib", "", null, () => act.rib(n)), z = "http://www.w3.org/2000/svg", y = document.createElementNS(z, "svg"), h = document.createElementNS(z, "path"); y.setAttribute("viewBox", "0 0 36 72"); y.setAttribute("preserveAspectRatio", "none"); h.setAttribute("d", RIB); y.append(h); v.append(y); v.dataset.key = "B"; v.onpointerdown = e => e.stopPropagation(); f.append(f.rib = v); const q = src.sheet?.(n); if (q != null) { const b = btn("fill", src.sheets ? src.sheets(n) : "Fill in this sheet", "id", () => act.sheet(q)); b.onpointerdown = e => e.stopPropagation(); f.append(b) } }
       faces.set(n, f);
-    } else if (n !== null && f.look !== look) {         /* the dark mode was switched, or it needs a sharper picture: the other picture of this page, and the old one fades away */
-      f.look = look; const old = [...f.querySelectorAll(":scope>.pic")], i = pic(n); if (!old.includes(i)) { f.prepend(i); for (const o of old) loaded(i).then(() => { if (still.matches || !f.isConnected) o.remove(); else o.animate({ opacity: [1, 0] }, { duration: 260 }).onfinish = () => o.remove() }) } paint(n);
+    } else if (n !== null && (f.look !== look || !sound(f.querySelector(":scope>.pic") || {}))) {         /* the dark mode was switched, or it needs a sharper picture, or the last one never came: the other picture of this page, and the old one fades away as soon as it is there */
+      f.look = look; const old = [...f.querySelectorAll(":scope>.pic")], i = pic(n); if (!old.includes(i)) { f.prepend(i); loaded(i).then(() => { if (ok(i)) for (const o of old) if (still.matches || !f.isConnected || !ok(o)) o.remove(); else o.animate({ opacity: [1, 0] }, { duration: 260 }).onfinish = () => o.remove() }) } paint(n);
     }
     const s = n !== null && two && wide(n) ? "W" : flow && !pair(of[n]) ? "" : side, [x, y, w, h] = area(n, side); for (const c of "LRW") f.classList.toggle(c, c === s); f.classList.toggle("dim", dark() && src.night === false); Object.assign(f.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
     return f;
@@ -135,11 +145,11 @@ const Book = (() => {
       x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; if (Ribs.on(n) && !(both && side === "L")) { x.save(); x.translate((side === "L" && two ? .046 : .918) * c.width, 0); x.scale(.033 * c.width / 36, .042 * c.height / 72); const q = new Path2D(RIB); x.fillStyle = "#ffe23f"; x.strokeStyle = "#1b1400"; x.lineWidth = 2.6; x.fill(q); x.stroke(q); x.restore() }
     }
     if (two) { const L = side === "L", g = x.createLinearGradient(L ? c.width : 0, 0, L ? 0 : c.width, 0); for (const [at, a, b] of [[0, .30, .55], [.022, .10, .22], [.07, .03, .07], [.12, 0, 0]]) g.addColorStop(at, dark() ? `rgba(0,0,0,${b})` : `rgba(8,17,30,${a})`); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height) }
-    snaps.set(key, c); if (snaps.size > (light() ? 4 : 10)) snaps.delete(snaps.keys().next().value); return c;
+    c.addEventListener("contextlost", () => snaps.delete(key)); snaps.set(key, c); if (snaps.size > (light() ? 4 : 10)) snaps.delete(snaps.keys().next().value); return c;
   }
   let blur = null;
   function blank() {         /* a page that flies by too fast to read */
-    if (blur && blur.w === pw) return blur; const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = pw; c.height = ph; c.w = pw; const K = dark(); x.fillStyle = K ? "#141719" : "#fbf7f3"; x.fillRect(0, 0, pw, ph); if (!src.id) { x.strokeStyle = "hsl(6,74%,53%)"; x.lineWidth = Math.max(2, pw / 160); x.strokeRect(pw * .06, ph * .045, pw * .88, ph * .92) } x.fillStyle = K ? "rgba(223,227,236,.24)" : "rgba(40,48,60,.30)";
+    if (blur && blur.w === pw) return blur; const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = pw; c.height = ph; c.w = pw; c.addEventListener("contextlost", () => blur = null); const K = dark(); x.fillStyle = K ? "#141719" : "#fbf7f3"; x.fillRect(0, 0, pw, ph); if (!src.id) { x.strokeStyle = "hsl(6,74%,53%)"; x.lineWidth = Math.max(2, pw / 160); x.strokeRect(pw * .06, ph * .045, pw * .88, ph * .92) } x.fillStyle = K ? "rgba(223,227,236,.24)" : "rgba(40,48,60,.30)";
     for (let y = .12, i = 0; y < .92; y += .0205, i++) if (i % 9 !== 7) x.fillRect(pw * .13, ph * y, pw * (i % 9 === 6 ? .4 : .74), ph * .007); return blur = c;
   }
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
@@ -178,7 +188,7 @@ const Book = (() => {
     if (!flow) return go((goal ?? k) + d); aim = null; Pop.close(); return glide(aimed() + d * .85 * tall);
   }
   const kept = []; function open(q, p) {         /* another book. The pages that lie open in this one are kept for the way back */
-    if (src === q) { if (p != null && p !== page()) go(index(p), "none", p); return } halt(); Turn.finish(); Pop.close(); hover(); clearTimeout(later); clearTimeout(calm_); ticket++; wanted++; nights++; goal = null; hurry?.();
+    if (src === q) { if (p != null && p !== page()) go(index(p), "none", p); return } halt(); Turn.finish(); Pop.close(); hover(); tries.clear(); clearTimeout(later); clearTimeout(calm_); ticket++; wanted++; nights++; goal = null; hurry?.();
     if (src && k >= 0) { if (flow) { const h = hold(stage.clientWidth / 2, .2 * tall); src.at = h.n; src.share = clamp(h.y, 0, 1) } clear(); const open = new Set(pages(k)); for (const n of [...pics.keys()]) if (!open.has(n)) { pics.delete(n); faces.delete(n) } for (const [n, f] of faces) if (!open.has(n)) faces.delete(n); else if (f.now) for (const l of [f.now, f.nowd, f.sel, f.seld, f.found, f.lnk, f.hot]) l.replaceChildren(); src.mem = { pics, faces, look }; const j = kept.indexOf(src); if (j >= 0) kept.splice(j, 1); kept.push(src); if (kept.length > 4) kept.shift().mem = null }
     src = q; N = Math.max(1, q.n); ({ pics, faces, look } = q.mem || { pics: new Map(), faces: new Map(), look: "" }); snaps.clear(); blur = null; now = sel = null; k = -1; if (p != null && p !== q.at) { q.at = p; q.share = null }
     const C = new Map(); base = q.size(0); let most = 0; for (let n = 0; n < N; n++) { const s = q.size(n), key = Math.round(s[0]) + "x" + Math.round(s[1]), c = (C.get(key) || 0) + 1; C.set(key, c); if (c > most) { most = c; base = s } } R = base[0] / base[1]; layout();
@@ -297,7 +307,7 @@ const Book = (() => {
   new ResizeObserver(() => { if (k >= 0 || src) layout() }).observe(view);
 
   return {
-    start(q, handlers) { Object.assign(act, handlers); open(q) }, open, go: (p, how, y) => { p = clamp(p, 0, N - 1); return go(index(p), how || S.turn, p, y) }, step, layout, night, mark, paint: repaint, find, flash, land, top, boxes, text, select, lines, face: n => faces.get(n), shown, sees, page, pages: () => pages(k).filter((n, i, A) => n != null && A.indexOf(n) === i), halt,
+    start(q, handlers) { Object.assign(act, handlers); open(q) }, open, fresh, go: (p, how, y) => { p = clamp(p, 0, N - 1); return go(index(p), how || S.turn, p, y) }, step, layout, night, mark, paint: repaint, find, flash, land, top, boxes, text, select, lines, face: n => faces.get(n), shown, sees, page, pages: () => pages(k).filter((n, i, A) => n != null && A.indexOf(n) === i), halt,
     get id() { return src ? src.id : "" }, get src() { return src }, get flow() { return flow }, get on() { return on() }, get landscape() { return R >= 1 }, name: n => src.name(n), num: n => src.num(n), words, get gliding() { return !!gl }, area,
     get two() { return two }, get sel() { return sel }, get count() { return N }, get first() { return k <= 0 }, get end() { return k >= last() }, leaf: d => go((flow ? k : goal ?? k) + d), index, get k() { return k }, near: p => index(p), grab, tap, press, pull, drop: drop2, column, sharpen, hot(n, a, b) { const f = faces.get(n); if (f && f.hot) { f.hot.replaceChildren(...(a == null ? [] : boxes(n, a, b).map(q => rect(q)))) } }
   };

@@ -1,6 +1,6 @@
 /* The program around the page: window, files, and where your PDFs are. The page itself (ui/) can only do what preload.js offers it. */
 "use strict";
-const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeImage, powerSaveBlocker, screen, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeImage, powerMonitor, powerSaveBlocker, screen, session, shell } = require("electron");
 const fs = require("fs"), os = require("os"), path = require("path"), { pathToFileURL } = require("url"), Songs = require("./music.js");
 const NAME = "Game Night Desk", mac = process.platform === "darwin", windows = process.platform === "win32";
 app.setName(NAME); app.setPath("userData", process.env.DESK_DATA || path.join(app.getPath("appData"), NAME)); if (windows) app.setAppUserModelId("app.gamenightdesk");
@@ -140,7 +140,7 @@ function open() {
 const shut = () => { if (!win || saved) return; saved = true; win.close() };
 if (locked) app.whenReady().then(async () => { await dialog.showMessageBox({ type: "error", title: NAME, message: "The app may not write into its own folder.", detail: `Your characters and notes could not be saved, so it stops here.\n\nThe folder: ${HOME}\n\nAllow writing in that folder, or start the app as the person it belongs to. Then open the app again.` }); app.exit(1) }); else if (!app.requestSingleInstanceLock()) app.quit(); else {
   app.on("second-instance", () => { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus() });
-  app.on("child-process-gone", (e, d) => { if (d.type === "GPU" && d.reason !== "clean-exit" && ++crashes === 3 && !conf.simple) { remember({ simple: true }); app.relaunch(); win?.webContents.send("flush"); setTimeout(() => app.exit(0), 900) } });         /* a graphics driver that keeps failing: start again without it */
+  app.on("child-process-gone", (e, d) => { if (d.type !== "GPU" || d.reason === "clean-exit") return; win?.webContents.send("graphics"); if (++crashes === 3 && !conf.simple) { remember({ simple: true }); app.relaunch(); win?.webContents.send("flush"); setTimeout(() => app.exit(0), 900) } });         /* a graphics driver that keeps failing: start again without it */
   app.on("window-all-closed", () => app.quit());
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(mac ? Menu.buildFromTemplate([{ role: "appMenu" }, { role: "editMenu" }, { role: "windowMenu" }]) : null); const s = session.defaultSession; s.setPermissionRequestHandler((w, p, ok) => ok(false)); s.webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] }, (d, go) => go({ cancel: true }));         /* the app never goes online */
@@ -148,6 +148,6 @@ if (locked) app.whenReady().then(async () => { await dialog.showMessageBox({ typ
     on("load", () => ({ notes: loadKept("notes"), people: loadKept("characters"), music: loadKept("music"), game: loadKept("game"), state: read(at("state.json")), book: book(), notesFile: copyFile(), version: app.getVersion() })); on("notes", saveNotes); on("people", t => keep("characters", t)); on("saveMusic", t => keep("music", t)); on("saveGame", t => keep("game", t)); on("music", music); on("pickMusic", pickMusic); on("pdf", savePdf); on("openPdf", () => { if (lastPdf) shell.openPath(lastPdf) }); on("copy", t => clipboard.writeText(String(t))); on("full", () => win.setFullScreen(!win.isFullScreen())); on("window", () => { if (win.isFullScreen()) win.setFullScreen(false) });
     on("state", t => { JSON.parse(t); write(at("state.json"), t) }); on("find", findBook); on("more", findMore); on("addMore", addMore); on("hideMore", hideMore); on("engine", engine); on("readPdf", readPdf); on("use", f => useBook(String(f))); on("flushed", shut); on("facts", facts); on("level", n => remember({ level: [0, 1, 2].includes(n) ? n : 2 })); on("soft", () => remember({ simple: true })); on("install", yes => install(!!yes)); on("folder", () => { const f = copyFile(); fs.existsSync(f) ? shell.showItemInFolder(f) : shell.openPath(HOME) });
     on("pick", pickBook);
-    on("awake", v => { if (v && awake < 0) awake = powerSaveBlocker.start("prevent-app-suspension"); if (!v && awake >= 0) { powerSaveBlocker.stop(awake); awake = -1 } }); if (!await linux()) return app.quit(); open(); app.on("activate", () => { if (!win) open() });
+    on("awake", v => { if (v && awake < 0) awake = powerSaveBlocker.start("prevent-app-suspension"); if (!v && awake >= 0) { powerSaveBlocker.stop(awake); awake = -1 } }); if (!await linux()) return app.quit(); open(); powerMonitor.on("resume", () => win?.webContents.send("graphics")); app.on("activate", () => { if (!win) open() });
   });
 }

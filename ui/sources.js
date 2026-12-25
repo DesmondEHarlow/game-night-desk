@@ -6,7 +6,7 @@
      words(n)      what stands on it (text.js), null: not known
      name(n)       "page 5" or "the cover". num(n): what stands in the page box. find(text): the page somebody typed, or -1. of: the number of the last page
      look(dark, w) which pictures are the right ones now, as a word. w: how wide a page is on the screen, in its smallest points
-     pic(n, look, w, h)  the picture: an <img>, or a <canvas> with .drawn (a promise) and .done (true when it is drawn)
+     pic(n, look, w, h)  the picture: an <img>, or a <canvas> with .drawn (a promise), .done (true when it is drawn), .gone (true when it will never be drawn) and .why (what happened)
      and if it has them: night (false: there are no dark pages), slow (drawing takes time: wait until the window is calm) with kin(look, look) (only the size is another one), many() (so many of its pages stay in memory), sheet(n) and sheets(n) (a character sheet is printed there),
      save(p) (another page lies open), at (the page to begin with), share (and how much of it is above the window), mem (its pages, kept by the reader) */
 "use strict";

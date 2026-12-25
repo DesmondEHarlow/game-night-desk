@@ -51,9 +51,11 @@ The buttons at the top are the places of the program. The button on the far left
 
 Your rulebook opens here. The list at the side has three parts:
 
-- **Contents:** the chapters of your PDF. The list always shows where you are.
-- **Handy pages:** good places to start, and the rules you need most often.
+- **Gameplay:** the chapters with the rules. The last entry, **Handy pages**, has good places to start and the rules you need most often.
+- **Lore:** the chapters about the world, and its stories.
 - **Bookmarks:** the pages you marked.
+
+The list always shows where you are. If your PDF is another book than the core rulebook, all its chapters are in one list, **Contents**.
 
 | You want to | Do this |
 |---|---|
